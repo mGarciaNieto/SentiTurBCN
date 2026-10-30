@@ -6,9 +6,11 @@ Anàlisi de sentiments de ressenyes d'allotjaments de Barcelona. El projecte
 prepararà una base de dades comuna per avaluar models de sentiments, construir
 indicadors i desenvolupar un quadre de comandament.
 
-**Estat: arrencada.** El repositori conté aquest README, les exclusions de Git
-i la llicència. El codi, els notebooks, les proves i les dependències estan
-pendents d'implementació. L'accés a Databricks encara s'ha de comprovar.
+**Estat: estructura inicial preparada.** El repositori disposa d'un paquet Python
+instal·lable, dependències declarades, exclusions de Git i directoris per a
+documentació, notebooks i proves. La preparació de dades i els notebooks encara
+s'han d'implementar; encara no hi ha proves automatitzades. L'accés a Databricks
+continua pendent de comprovació.
 
 ## Abast de la primera fita
 
@@ -58,8 +60,9 @@ La preparació prevista seguirà aquests passos:
 
 Els fitxers originals i els textos reals es mantindran fora del repositori.
 Tampoc no es versionaran mostres reals, models, credencials ni resultats
-generats. Les exclusions específiques de dades i resultats a `.gitignore`
-s'ampliaran en preparar l'estructura del projecte.
+generats. `.gitignore` exclou els directoris locals de dades, models i resultats,
+els formats de dades previstos i la configuració privada. La
+[fitxa de qualitat](docs/fitxa_qualitat.md) servirà per documentar l'auditoria.
 
 ## Contracte mínim de la mostra silver
 
@@ -92,8 +95,40 @@ cd SentiTurBCN
 ```
 
 Si ja tens el projecte obert a VSCode, pots treballar des d'aquesta còpia.
-Encara no hi ha cap procés d'instal·lació ni ordres d'execució o de proves:
-es documentaran quan existeixin el paquet Python i les seves dependències.
+
+### Entorn local
+
+Cal Python **3.11 o superior**. Des de l'arrel del projecte, crea i activa un
+entorn virtual i instal·la el paquet amb les eines de desenvolupament:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e '.[dev]'
+```
+
+L'ordre d'activació anterior és per a macOS i Linux. A PowerShell, utilitza
+`.venv\Scripts\Activate.ps1`.
+
+Les dependències es declaren a [pyproject.toml](pyproject.toml): pandas per a les
+dades tabulars, PyArrow per a Parquet, pytest per a les proves i Ruff per a les
+comprovacions de codi. Les versions s'expressen com a intervals; encara no hi ha
+cap fitxer de bloqueig de dependències.
+
+Per comprovar la instal·lació i el codi, amb l'entorn activat:
+
+```bash
+python -c "import sentiturbcn; print(sentiturbcn.__file__)"
+python -m pip check
+python -m ruff check .
+python -m ruff format --check .
+```
+
+Les proves s'afegiran amb les primeres funcions, segons els criteris de
+[tests/README.md](tests/README.md). Encara no hi ha cap procés de preparació
+de dades executable.
+
+### Entorn de Databricks
 
 Per a la part de Databricks es preveu utilitzar Free Edition i connectar aquest
 repositori mitjançant una Git folder. Cada integrant utilitzarà els seus propis
@@ -107,25 +142,25 @@ La primera prova utilitzarà registres artificials i registrarà les versions
 de Python i Spark, els recomptes i una evidència d'escriptura i lectura Delta.
 Per a aquesta fita s'utilitzarà l'entorn gestionat disponible a Databricks.
 
-## Organització prevista
+## Organització del repositori
 
-L'estructura següent és una proposta per a la implementació; de moment només
-existeixen `.gitignore`, `LICENSE` i `README.md`.
+L'estructura inicial és la següent:
 
 ```text
 SentiTurBCN/
 ├── docs/              # Fitxa de qualitat, decisions i evidències sense dades personals
-├── notebooks/         # Prova Delta i flux de treball a Databricks
+├── notebooks/         # Directori preparat per al flux de Databricks
 ├── src/
 │   └── sentiturbcn/   # Paquet Python per a preparació i validació
-├── tests/             # Proves amb exemples artificials
+├── tests/             # Criteris per a les futures proves amb exemples artificials
 ├── .gitignore
 ├── LICENSE
+├── pyproject.toml     # Metadades, dependències i eines de desenvolupament
 └── README.md
 ```
 
-La declaració de dependències i les instruccions per llegir el Parquet
-s'afegiran amb la implementació corresponent.
+El paquet encara és un esquelet. Les instruccions per llegir el Parquet
+s'afegiran quan s'hagi generat la primera mostra.
 
 ## Equip i responsabilitats
 
@@ -137,7 +172,7 @@ s'afegiran amb la implementació corresponent.
 
 ## Criteris de finalització de la primera fita
 
-- [ ] El repositori disposa d'estructura, dependències declarades i exclusions
+- [x] El repositori disposa d'estructura, dependències declarades i exclusions
   per a dades, models, credencials i resultats.
 - [ ] La Git folder permet recuperar els canvis del repositori a Databricks.
 - [ ] Databricks permet escriure i recuperar una taula Delta amb dades artificials.

@@ -242,3 +242,36 @@ pnpm-debug.log*
 
 ###VSCode###
 .vscode
+
+# Dades, models i resultats locals de SentiTurBCN
+/data/
+/models/
+/outputs/
+/results/
+/artifacts/
+*.csv
+*.csv.gz
+*.tsv
+*.tsv.gz
+*.parquet
+*.arrow
+*.feather
+*.pkl
+*.pickle
+*.joblib
+*.safetensors
+*.onnx
+*.pt
+*.pth
+*.h5
+_delta_log/
+
+# Credencials i configuració privada
+.env.*
+!.env.example
+.databrickscfg
+.databricks/
+/credentials/
+/secrets/
+*.pem
+*.key
