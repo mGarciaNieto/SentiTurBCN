@@ -4,7 +4,7 @@ Aquest directori conté els notebooks del flux de Databricks.
 
 | Notebook | Objectiu | Estat |
 | --- | --- | --- |
-| [00_prova_delta.py](00_prova_delta.py) | Escriure i recuperar una taula Delta amb tres registres artificials, i registrar versions i comprovacions. | Preparat; pendent d'execució a Databricks. |
+| [00_prova_delta.py](00_prova_delta.py) | Escriure i recuperar una taula Delta amb tres registres artificials, i registrar versions i comprovacions. | Correcció d'escriptura preparada; pendent de validació a Databricks. |
 
 La [guia de Databricks](../docs/databricks.md) descriu la connexió amb GitHub,
 la recuperació del notebook i el registre de l'evidència d'execució.

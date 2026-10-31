@@ -103,12 +103,22 @@ sample = spark.createDataFrame(sample_rows, schema=sample_schema)
 # MAGIC %md
 # MAGIC ## Escriptura i lectura de la taula
 # MAGIC
-# MAGIC `errorifexists` evita substituir una taula existent. La lectura posterior
-# MAGIC utilitza la taula registrada al catàleg, en lloc del DataFrame original.
+# MAGIC La taula es crea amb `CREATE TABLE ... USING DELTA AS SELECT`. Si el nom
+# MAGIC ja existeix, la creació falla i conserva la taula existent. La lectura
+# MAGIC posterior utilitza la taula registrada al catàleg.
 
 # COMMAND ----------
 
-sample.write.format("delta").mode("errorifexists").saveAsTable(table_name)
+source_view_name = f"{table_basename}_source"
+sample.createTempView(source_view_name)
+try:
+    spark.sql(
+        f"CREATE TABLE {table_name} USING DELTA AS "
+        f"SELECT * FROM {quote_identifier(source_view_name)}"
+    ).collect()
+finally:
+    spark.catalog.dropTempView(source_view_name)
+
 restored = spark.table(table_name)
 restored.printSchema()
 restored.orderBy("review_id").show(truncate=False)

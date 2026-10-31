@@ -4,11 +4,11 @@
 
 | Comprovació | Estat |
 | --- | --- |
-| Accés de Manuel al workspace de Free Edition | Confirmat per Manuel el 31/10/2026 |
-| Compte de GitHub vinculat a Databricks | Confirmat per Manuel el 31/10/2026 |
-| Clonació del repositori privat en una Git folder | Confirmada per Manuel el 31/10/2026; fitxers visibles al workspace |
+| Accés de Manuel al workspace de Free Edition | Confirmat per Manuel |
+| Compte de GitHub vinculat a Databricks | Confirmat per Manuel  |
+| Clonació del repositori privat en una Git folder | Confirmada per Manuel; fitxers visibles al workspace |
 | Recuperació d'un canvi de GitHub amb Pull | Pendent |
-| Escriptura i lectura Delta amb dades artificials | Pendent d'execució |
+| Escriptura i lectura Delta amb dades artificials | Primera execució fallida; correcció preparada, pendent de validar a Databricks |
 | Accés d'Arnau i Kevin amb comptes propis | Pendent |
 
 Els estats pendents s'actualitzaran amb el resultat real i les incidències.
@@ -77,6 +77,21 @@ La prova no necessita descarregar fitxers ni instal·lar PySpark a l'ordinador.
 Cada execució completa crea una taula amb un nom diferent, sense sobreescriure
 taules existents. Encara no prepara ni carrega cap mostra real.
 
+## Incidència de la primera execució
+
+L'01/11/2026, l'entorn ha retornat
+`[UNSUPPORTED_OPERATION] errorifexists is not supported` en executar
+`sample.write.format("delta").mode("errorifexists").saveAsTable(table_name)`.
+
+La correcció crea una vista temporal de sessió amb els registres artificials
+i utilitza `CREATE TABLE ... USING DELTA AS SELECT` per crear la taula persistent.
+La vista temporal s'elimina després de l'intent de creació. Si ja existeix una
+taula amb el mateix nom, la creació falla i conserva les seves dades.
+
+Després de pujar la correcció a GitHub, cal fer **Pull** a Databricks i tornar a
+executar **Run all**, perquè es generi un nom de taula nou. El resultat d'aquesta
+nova execució encara està pendent.
+
 ## Fitxa d'execució
 
 - Data i responsable: pendent.
@@ -102,3 +117,4 @@ mostra compartida es validarà separadament; clonar el codi no acredita aquest a
 - [Creació i gestió de Git folders](https://docs.databricks.com/aws/en/repos/git-operations-with-repos).
 - [Càrrega i transformació de dades](https://docs.databricks.com/aws/en/getting-started/dataframes).
 - [Detalls de la taula Delta](https://docs.databricks.com/aws/en/tables/operations/table-details).
+- [Creació de taules amb SQL](https://docs.databricks.com/aws/en/sql/language-manual/sql-ref-syntax-ddl-create-table-using).

@@ -9,7 +9,7 @@ indicadors i desenvolupar un quadre de comandament.
 **Estat: estructura inicial preparada.** El repositori disposa d'un paquet Python
 instal·lable, dependències declarades, exclusions de Git i directoris per a
 documentació, notebooks i proves. La prova Delta amb dades artificials està
-preparada, pendent d'execució a Databricks. La preparació de dades reals i la suite
+preparada, pendent de validació a Databricks. La preparació de dades reals i la suite
 de proves de pytest encara estan pendents.
 
 ## Abast de la primera fita
