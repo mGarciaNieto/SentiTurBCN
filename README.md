@@ -8,9 +8,9 @@ indicadors i desenvolupar un quadre de comandament.
 
 **Estat: estructura inicial preparada.** El repositori disposa d'un paquet Python
 instal·lable, dependències declarades, exclusions de Git i directoris per a
-documentació, notebooks i proves. La preparació de dades i els notebooks encara
-s'han d'implementar; encara no hi ha proves automatitzades. L'accés a Databricks
-continua pendent de comprovació.
+documentació, notebooks i proves. La prova Delta amb dades artificials està
+preparada, pendent d'execució a Databricks. La preparació de dades reals i la suite
+de proves de pytest encara estan pendents.
 
 ## Abast de la primera fita
 
@@ -134,6 +134,10 @@ Per a la part de Databricks es preveu utilitzar Free Edition i connectar aquest
 repositori mitjançant una Git folder. Cada integrant utilitzarà els seus propis
 comptes i credencials, sense compartir contrasenyes ni tokens. Queda pendent
 verificar l'accés dels tres integrants i documentar els passos comprovats.
+La [guia de Databricks](docs/databricks.md) recull els passos de connexió i els
+estats de les comprovacions. El notebook
+[00_prova_delta.py](notebooks/00_prova_delta.py) prepara la prova amb tres
+registres artificials i genera un resum de versions, recomptes i resultats.
 Les referències oficials de partida són la
 [configuració de Git folders](https://docs.databricks.com/aws/en/repos/repos-setup)
 i el [tutorial de càrrega i transformació de dades](https://docs.databricks.com/aws/en/getting-started/dataframes).
@@ -149,7 +153,7 @@ L'estructura inicial és la següent:
 ```text
 SentiTurBCN/
 ├── docs/              # Fitxa de qualitat, decisions i evidències sense dades personals
-├── notebooks/         # Directori preparat per al flux de Databricks
+├── notebooks/         # Prova Delta artificial, pendent d'execució a Databricks
 ├── src/
 │   └── sentiturbcn/   # Paquet Python per a preparació i validació
 ├── tests/             # Criteris per a les futures proves amb exemples artificials
