@@ -3,10 +3,11 @@
 He descarregat i auditat els dos originals de Barcelona per a la tasca SE1-T5.
 He comprovat la integritat gzip, l'estructura CSV, els identificadors, les
 absències i la relació entre els fitxers. Els originals es conserven intactes
-a `data/raw`, fora de Git. Aquest registre només conté resultats agregats.
+a `data/raw`, fora de Git. També he preparat la base local de T6 amb els
+identificadors conflictius exclosos. Aquest registre només conté resultats agregats.
 
-**Estat: originals auditats, amb conflictes d'identificadors pendents de tractar
-durant la preparació de la mostra.**
+**Estat: originals auditats i base local preparada; detecció d'idioma,
+anonimització i mostra final pendents.**
 
 ## Procedència
 
@@ -78,24 +79,52 @@ en el resum de l'auditoria.
 He contrastat amb pandas els recomptes de files, identificadors, conflictes i
 ressenyes sense allotjament, i coincideixen amb els de l'auditoria.
 
-Per a la primera mostra mantinc el criteri d'excloure totes les files dels
-identificadors associats a diversos allotjaments. Això deixaria una base
-potencial de **927.599 ressenyes**, abans de la detecció d'idioma i la resta
-de la preparació. Encara no he aplicat exclusions ni he generat cap mostra.
+He exclòs de la base totes les files dels identificadors associats a diversos
+allotjaments. Després de relacionar les ressenyes amb les metadades, he obtingut
+**927.599 ressenyes** amb identificadors únics. Els originals es mantenen intactes.
+La selecció per idioma i la generació de la mostra continuen pendents.
+
+## Base intermèdia local
+
+He generat `data/interim/reviews_base.parquet` amb
+[preparation.py](../src/sentiturbcn/preparation.py). El fitxer està exclòs de Git
+i conserva el text original, pendent d'anonimitzar. He eliminat de la base les
+columnes d'identificació i nom dels autors i dels amfitrions.
+
+| Camp | Tipus Parquet | Contingut |
+| --- | --- | --- |
+| `review_id` | string | Identificador de ressenya, sense conversió a decimal |
+| `listing_id` | string | Identificador de l'allotjament |
+| `review_date` | date32 | Data original de la ressenya |
+| `text` | large_string | Text original, sense canvis de contingut |
+| `district` | string | Districte de l'allotjament |
+| `neighbourhood` | string | Barri de l'allotjament |
+| `room_type` | string | Tipus d'allotjament |
+
+He comprovat la lectura del Parquet, el conjunt exacte d'identificadors esperats,
+la unicitat de `review_id`, l'esquema i la coincidència de les metadades amb el
+fitxer d'allotjaments. Les empremtes dels dos originals es mantenen iguals.
+He trobat zero valors absents en `district`, `neighbourhood` i `room_type`.
+
+La base encara no incorpora `language` ni `text_clean`. La integració de les
+funcions de detecció d'idioma i anonimització d'Arnau està pendent. Encara no he
+carregat dades reals a Databricks ni he generat la mostra silver.
 
 ## Traçabilitat de la mostra
 
 | Etapa | Files d'entrada | Files excloses | Files de sortida | Motiu de les exclusions |
 | --- | --- | --- | --- | --- |
-| Unió de ressenyes i allotjaments | Pendent | Pendent | Pendent | Pendent |
-| Resolució de duplicats i exclusió de ressenyes amb diversos allotjaments | Pendent | Pendent | Pendent | Pendent |
+| Validació dels identificadors | 1.127.248 | 0 | 1.127.248 | Cap identificador buit o invàlid |
+| Exclusió de ressenyes amb diversos allotjaments | 1.127.248 | 199.649 | 927.599 | Identificadors associats a més d'un allotjament |
+| Unió de ressenyes i allotjaments | 927.599 | 0 | 927.599 | Cap ressenya sense allotjament |
+| Validació de dates, textos i duplicats sobre els camps conservats | 927.599 | 0 | 927.599 | Cap data invàlida, text buit o duplicat addicional |
 | Detecció i selecció de l'anglès | Pendent | Pendent | Pendent | Pendent |
 | Selecció amb ordre estable i llavor 42 | Pendent | Pendent | Pendent | Pendent |
 | Anonimització i validació final | Pendent | Pendent | Pendent | Pendent |
 
-Tinc pendent concretar l'ordre definitiu de les etapes, comprovar-ne els
-recomptes i registrar la versió i la configuració del detector d'idioma,
-el criteri d'ordenació i la selecció de les 1.000 ressenyes.
+Els recomptes de les etapes executades quadren. Tinc pendent registrar la versió
+i la configuració del detector d'idioma, el criteri d'ordenació i la selecció de
+les 1.000 ressenyes.
 
 ## Validació i lliurament
 

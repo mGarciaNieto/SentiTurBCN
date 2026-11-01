@@ -10,7 +10,12 @@ identificadors de ressenyes.
 Les proves utilitzen exemples artificials i fitxers temporals, sense dependre
 dels originals d'Inside Airbnb ni d'una connexió a Databricks.
 
-Els comportaments pendents de validar són la unió de ressenyes i
-allotjaments, l'exclusió d'identificadors associats a diversos allotjaments,
-la reproduïbilitat de la selecció i el contracte de la mostra silver.
-Les proves d'anonimització inclouran correus i telèfons artificials.
+He afegit nou proves per a la base local de T6. Comprovo la unió amb metadades,
+l'exclusió de tots els registres d'identificadors conflictius entre blocs,
+els duplicats sobre els camps conservats i els recomptes de les exclusions.
+També comprovo els valors absents, la retirada de columnes personals, la
+conservació del text i dels identificadors llargs, la protecció dels fitxers
+existents i la igualtat del resultat amb diferents mides de bloc.
+
+Queden pendents la reproduïbilitat de la selecció de la mostra, el contracte
+silver i les proves d'anonimització amb correus i telèfons artificials.
