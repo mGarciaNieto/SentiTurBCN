@@ -17,5 +17,15 @@ També comprovo els valors absents, la retirada de columnes personals, la
 conservació del text i dels identificadors llargs, la protecció dels fitxers
 existents i la igualtat del resultat amb diferents mides de bloc.
 
-Queden pendents la reproduïbilitat de la selecció de la mostra, el contracte
-silver i les proves d'anonimització amb correus i telèfons artificials.
+He incorporat tretze proves de T7 per al contracte silver i la lectura i
+escriptura Parquet. Comprovo el rebuig de columnes o tipus incorrectes,
+identificadors repetits, camps obligatoris buits o nuls i idiomes diferents
+de l'anglès. També comprovo els recomptes, els valors nuls de les metadades,
+la conservació de fitxers existents i la normalització de l'ordre de columnes.
+
+He superat també la prova d'integració del notebook T7 a Databricks: tres
+registres artificials a bronze, silver i el Parquet exportat, amb les sis
+comprovacions a `true`.
+
+Queden pendents la reproduïbilitat de la selecció de la mostra i les proves
+d'anonimització amb correus i telèfons artificials.

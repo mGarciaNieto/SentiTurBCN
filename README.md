@@ -14,6 +14,11 @@ les metadades dels allotjaments. El paquet inclou la descàrrega, l'auditoria i
 la preparació de la base, amb proves automatitzades sobre dades artificials.
 La detecció d'idioma, l'anonimització i la mostra de 1.000 ressenyes estan pendents.
 
+He superat la prova d'emmagatzematge de T7 a Databricks amb dades artificials:
+volum, taules Delta bronze i silver, i exportació Parquet. He recuperat tres
+registres per etapa i les sis comprovacions han retornat `true`.
+L'emmagatzematge de la mostra real continua pendent de T6.
+
 ## Abast de la primera fita
 
 El primer objectiu és obtenir una mostra reproduïble i anonimitzada que permeti
@@ -71,21 +76,22 @@ els formats de dades previstos i la configuració privada. La
 Aquest és el contracte acordat per a la primera mostra; la seva generació encara
 està pendent.
 
-| Camp | Contingut |
-| --- | --- |
-| `review_id` | Identificador estable i únic de la ressenya dins de la mostra. |
-| `listing_id` | Identificador de l'allotjament associat. |
-| `review_date` | Data de la ressenya. |
-| `text_clean` | Text preparat i anonimitzat. |
-| `language` | Idioma detectat; anglès en aquesta primera mostra. |
-| `district` | Districte, quan estigui disponible. |
-| `neighbourhood` | Barri, quan estigui disponible. |
-| `room_type` | Tipus d'allotjament, quan estigui disponible. |
+| Camp | Tipus Parquet | Contingut |
+| --- | --- | --- |
+| `review_id` | string | Identificador estable i únic de la ressenya dins de la mostra. |
+| `listing_id` | string | Identificador de l'allotjament associat. |
+| `review_date` | date32 | Data de la ressenya. |
+| `text_clean` | string | Text preparat i anonimitzat. |
+| `language` | string | Idioma detectat; anglès en aquesta primera mostra. |
+| `district` | string, admet nuls | Districte, quan estigui disponible. |
+| `neighbourhood` | string, admet nuls | Barri, quan estigui disponible. |
+| `room_type` | string, admet nuls | Tipus d'allotjament, quan estigui disponible. |
 
 Les metadades absents romandran buides i es comptabilitzaran a la fitxa de
 qualitat. Els resultats posteriors es relacionaran mitjançant `review_id`.
-Els tipus de dades i el format dels valors absents es concretaran en
-implementar i validar la mostra.
+He definit l'esquema i les comprovacions a
+[storage.py](src/sentiturbcn/storage.py), amb registres artificials. La validació
+de l'estructura encara no acredita l'anonimització dels textos reals.
 
 ## Com començar
 
@@ -132,6 +138,10 @@ prepara la base intermèdia, exclou identificadors conflictius i relaciona
 les ressenyes amb els allotjaments. Les proves de [tests](tests/README.md)
 utilitzen dades artificials i comproven la integritat, els recomptes i la unió.
 La base conserva el text original i queda pendent d'anonimitzar.
+El mòdul [storage.py](src/sentiturbcn/storage.py) valida el contracte silver
+i permet escriure i llegir mostres Parquet locals. El
+[registre de T7](docs/emmagatzematge.md) recull el resultat de la prova artificial
+i les comprovacions pendents de la mostra real.
 
 ### Entorn de Databricks
 
@@ -147,6 +157,11 @@ notebook amb Serverless i he obtingut un recompte de tres registres. El
 [registre d'execució](docs/databricks.md#fitxa-dexecució) conté els recomptes,
 les comprovacions i el resum JSON de la prova.
 
+També he superat [01_prova_emmagatzematge.py](notebooks/01_prova_emmagatzematge.py)
+amb Python 3.12.3, Spark 4.2.0 i PyArrow 21.0.0. El
+[registre de T7](docs/emmagatzematge.md#resultat-de-la-prova) conté les ubicacions,
+els recomptes i les sis comprovacions superades.
+
 ## Organització del repositori
 
 L'estructura inicial és la següent:
@@ -154,10 +169,10 @@ L'estructura inicial és la següent:
 ```text
 SentiTurBCN/
 ├── docs/              # Fitxa de qualitat, decisions i evidències sense dades personals
-├── notebooks/         # Prova Delta artificial validada a Databricks
+├── notebooks/         # Proves Delta i d'emmagatzematge amb dades artificials
 ├── src/
 │   └── sentiturbcn/   # Paquet Python per a preparació i validació
-├── tests/             # Proves de descàrrega, auditoria i preparació de la base
+├── tests/             # Proves amb dades artificials
 ├── .gitignore
 ├── LICENSE
 ├── pyproject.toml     # Metadades, dependències i eines de desenvolupament
@@ -183,6 +198,10 @@ anonimitzada i la càrrega de dades reals a Databricks continuen pendents.
   per a dades, models, credencials i resultats.
 - [x] La Git folder permet recuperar els canvis del repositori a Databricks.
 - [x] Databricks permet escriure i recuperar una taula Delta amb dades artificials.
+- [x] El contracte silver i la lectura i escriptura Parquet estan validats en local
+  amb dades artificials.
+- [x] La prova de volum, bronze, silver i exportació Parquet està superada a Databricks
+  amb dades artificials.
 - [ ] Repetir la preparació produeix els mateixos identificadors de mostra.
 - [ ] Els identificadors de la mostra són únics i els recomptes i les exclusions
   entre etapes quadren.
