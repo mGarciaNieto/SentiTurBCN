@@ -6,11 +6,12 @@ Anàlisi de sentiments de ressenyes d'allotjaments de Barcelona. El projecte
 prepararà una base de dades comuna per avaluar models de sentiments, construir
 indicadors i desenvolupar un quadre de comandament.
 
-**Estat: estructura inicial i prova Delta validades.** El repositori disposa
-d'un paquet Python instal·lable, dependències declarades, exclusions de Git i
-directoris per a documentació, notebooks i proves. La prova Delta amb dades
-artificials està superada a Databricks amb tres registres. La preparació de
-dades reals i la suite de proves de pytest encara estan pendents.
+**Estat: entorn validat i originals descarregats i auditats (T5).** He superat
+la prova Delta amb tres registres artificials i he auditat els dos fitxers
+d'Inside Airbnb. He identificat ressenyes amb identificadors associats a diversos
+allotjaments, pendents d'excloure de la mostra. El paquet inclou la descàrrega,
+l'auditoria local i vuit proves automatitzades amb dades artificials. La neteja,
+l'anonimització i la generació de la mostra encara estan pendents.
 
 ## Abast de la primera fita
 
@@ -40,7 +41,7 @@ La font es pot consultar a [Inside Airbnb: Get the Data](https://insideairbnb.co
 
 La preparació prevista seguirà aquests passos:
 
-1. Registrar la procedència, les dates de captura i descàrrega, les columnes,
+1. Registrar la procedència, la captura d'origen, les columnes,
    el volum, el període cobert, els duplicats, els valors absents i la relació
    entre ressenyes i allotjaments en una fitxa de qualitat.
 2. Relacionar les ressenyes amb els allotjaments i conservar els camps necessaris
@@ -124,9 +125,10 @@ python -m ruff check .
 python -m ruff format --check .
 ```
 
-Les proves s'afegiran amb les primeres funcions, segons els criteris de
-[tests/README.md](tests/README.md). Encara no hi ha cap procés de preparació
-de dades executable.
+El mòdul [datasets.py](src/sentiturbcn/datasets.py) descarrega i audita els
+originals en local. Les vuit proves de [tests](tests/README.md) utilitzen dades
+artificials i cobreixen la integritat dels fitxers i els recomptes de qualitat.
+La preparació de la mostra anonimitzada encara està pendent.
 
 ### Entorn de Databricks
 
@@ -152,15 +154,15 @@ SentiTurBCN/
 ├── notebooks/         # Prova Delta artificial validada a Databricks
 ├── src/
 │   └── sentiturbcn/   # Paquet Python per a preparació i validació
-├── tests/             # Criteris per a les futures proves amb exemples artificials
+├── tests/             # Proves de descàrrega i auditoria amb dades artificials
 ├── .gitignore
 ├── LICENSE
 ├── pyproject.toml     # Metadades, dependències i eines de desenvolupament
 └── README.md
 ```
 
-El paquet encara és un esquelet. Les instruccions per llegir el Parquet
-s'afegiran quan s'hagi generat la primera mostra.
+El paquet inclou la descàrrega i l'auditoria dels originals. La generació i la
+lectura de la mostra anonimitzada en Parquet encara estan pendents.
 
 ## Equip i responsabilitats
 
