@@ -122,13 +122,14 @@ carregat dades reals a Databricks ni he generat la mostra silver.
 | Selecció amb ordre estable i llavor 42 | Pendent | Pendent | Pendent | Pendent |
 | Anonimització i validació final | Pendent | Pendent | Pendent | Pendent |
 
-Els recomptes de les etapes executades quadren. Tinc pendent registrar la versió
-i la configuració del detector d'idioma, el criteri d'ordenació i la selecció de
-les 1.000 ressenyes.
+Els recomptes de les etapes executades quadren. He definit el criteri de mostreig
+`sha256-v1` amb llavor 42 i ordre de sortida per identificador, i l'he validat
+amb dades artificials al [registre de mostreig](mostreig.md). La selecció real
+continua pendent, igual que la versió i la configuració del detector d'idioma.
 
 ## Validació i lliurament
 
-- Unicitat de `review_id` i coincidència dels identificadors en repetir la mostra: pendent.
+- Unicitat de `review_id` i coincidència dels identificadors en repetir la mostra real: pendent.
 - Correus i telèfons eliminats en exemples artificials: pendent.
 - Revisió manual de 100 textos i incidències detectades: pendent.
 - Metadades absents de la mostra final, per camp: pendent.
