@@ -1,8 +1,9 @@
 # Emmagatzematge de la mostra — T7
 
-He preparat el contracte silver, la lectura i escriptura Parquet i una prova
-d'emmagatzematge amb tres registres artificials. La prova completa de Databricks
-i l'emmagatzematge de la mostra real continuen pendents.
+He superat la prova d'emmagatzematge a Databricks amb tres registres artificials:
+entrada Parquet al volum, taules Delta bronze i silver, i exportació Parquet.
+Les sis comprovacions han retornat `true` i el resultat és `passed`.
+L'emmagatzematge de la mostra real continua pendent.
 
 ## Contracte i comprovacions locals
 
@@ -22,21 +23,21 @@ Comprovo també el rebuig de la base de T6 sense `text_clean` i `language`,
 les columnes addicionals, els identificadors numèrics i la conservació de
 qualsevol fitxer de destí existent.
 
-## Prova preparada a Databricks
+## Prova validada a Databricks
 
 El notebook [01_prova_emmagatzematge.py](../notebooks/01_prova_emmagatzematge.py)
 conté el recorregut següent:
 
-| Etapa | Contingut preparat | Estat |
+| Etapa | Contingut provat | Estat |
 | --- | --- | --- |
-| Entrada Parquet | Tres registres artificials amb el contracte silver | Validació local superada; lectura al volum pendent |
-| Volum | Volum gestionat de Unity Catalog per a entrada i exportació | Creació pendent de provar a Databricks |
-| Bronze | Còpia persistent de l'entrada en una taula Delta gestionada | Pendent de provar a Databricks |
-| Silver | Taula Delta amb les vuit columnes validades | Pendent de provar a Databricks |
-| Exportació Parquet | Exportació de silver al volum i lectura posterior | Pendent de provar a Databricks |
+| Entrada Parquet | Tres registres artificials amb el contracte silver | Escriptura i lectura al volum superades; registres coincidents |
+| Volum | Volum gestionat de Unity Catalog per a entrada i exportació | Accés, escriptura i lectura comprovats |
+| Bronze | Còpia persistent de l'entrada en una taula Delta gestionada | Tres registres coincidents i format Delta confirmat |
+| Silver | Taula Delta amb les vuit columnes validades | Tres registres coincidents i format Delta confirmat |
+| Exportació Parquet | Exportació de silver al volum i lectura posterior | Tres registres coincidents amb l'entrada |
 
 He separat els fitxers del volum de les taules gestionades del catàleg.
-El volum previst és `<catàleg>.<esquema>.sentiturbcn_t7_synthetic`.
+El volum utilitzat és `workspace.default.sentiturbcn_t7_synthetic`.
 Cada prova completa utilitza un identificador propi i crea:
 
 - Una carpeta `/Volumes/<catàleg>/<esquema>/sentiturbcn_t7_synthetic/<id>/`.
@@ -44,9 +45,44 @@ Cada prova completa utilitza un identificador propi i crea:
 - Una taula `sentiturbcn_bronze_test_<id>`.
 - Una taula `sentiturbcn_silver_test_<id>`.
 
-El resum previst inclou ubicacions, versions, recomptes, format de les taules
-i coincidència dels registres entre etapes. El resultat de la prova completa
-encara no està registrat.
+## Resultat de la prova
+
+He executat el notebook a la branca `feature/T7-emmagatzematge` amb Serverless.
+El commit de referència del codi és `297dbcf`
+(`feat(T7): add silver validation and synthetic storage test`).
+
+He obtingut tres registres a bronze, silver i el Parquet exportat. Les sis
+comprovacions confirmen la coincidència dels registres entre etapes i el format
+Delta de les dues taules. Aquest és el resum de la prova:
+
+```json
+{
+  "data_kind": "synthetic",
+  "python_version": "3.12.3",
+  "spark_version": "4.2.0",
+  "pyarrow_version": "21.0.0",
+  "catalog": "workspace",
+  "schema": "default",
+  "volume": "`workspace`.`default`.`sentiturbcn_t7_synthetic`",
+  "input_parquet": "/Volumes/workspace/default/sentiturbcn_t7_synthetic/b5e6ac6010bf/input.parquet",
+  "bronze_table": "`workspace`.`default`.`sentiturbcn_bronze_test_b5e6ac6010bf`",
+  "silver_table": "`workspace`.`default`.`sentiturbcn_silver_test_b5e6ac6010bf`",
+  "export_parquet": "/Volumes/workspace/default/sentiturbcn_t7_synthetic/b5e6ac6010bf/export",
+  "expected_rows": 3,
+  "bronze_rows": 3,
+  "silver_rows": 3,
+  "parquet_rows": 3,
+  "checks": {
+    "input_rows_match": true,
+    "bronze_rows_match": true,
+    "silver_rows_match": true,
+    "parquet_rows_match": true,
+    "bronze_format_is_delta": true,
+    "silver_format_is_delta": true
+  },
+  "status": "passed"
+}
+```
 
 ## Estat de la mostra real
 

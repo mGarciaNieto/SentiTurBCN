@@ -23,6 +23,9 @@ identificadors repetits, camps obligatoris buits o nuls i idiomes diferents
 de l'anglès. També comprovo els recomptes, els valors nuls de les metadades,
 la conservació de fitxers existents i la normalització de l'ordre de columnes.
 
+He superat també la prova d'integració del notebook T7 a Databricks: tres
+registres artificials a bronze, silver i el Parquet exportat, amb les sis
+comprovacions a `true`.
+
 Queden pendents la reproduïbilitat de la selecció de la mostra i les proves
-d'anonimització amb correus i telèfons artificials. La prova de volum i taules
-Delta del notebook T7 s'haurà de validar a Databricks.
+d'anonimització amb correus i telèfons artificials.

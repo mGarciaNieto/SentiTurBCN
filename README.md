@@ -14,9 +14,10 @@ les metadades dels allotjaments. El paquet inclou la descàrrega, l'auditoria i
 la preparació de la base, amb proves automatitzades sobre dades artificials.
 La detecció d'idioma, l'anonimització i la mostra de 1.000 ressenyes estan pendents.
 
-La infraestructura de T7 està preparada per provar-la amb dades artificials:
-contracte silver, lectura i escriptura Parquet i notebook de volum, bronze i
-silver. La prova completa a Databricks continua pendent.
+He superat la prova d'emmagatzematge de T7 a Databricks amb dades artificials:
+volum, taules Delta bronze i silver, i exportació Parquet. He recuperat tres
+registres per etapa i les sis comprovacions han retornat `true`.
+L'emmagatzematge de la mostra real continua pendent de T6.
 
 ## Abast de la primera fita
 
@@ -139,8 +140,8 @@ utilitzen dades artificials i comproven la integritat, els recomptes i la unió.
 La base conserva el text original i queda pendent d'anonimitzar.
 El mòdul [storage.py](src/sentiturbcn/storage.py) valida el contracte silver
 i permet escriure i llegir mostres Parquet locals. El
-[registre de T7](docs/emmagatzematge.md) recull l'emmagatzematge preparat i els
-passos que continuen pendents de validar.
+[registre de T7](docs/emmagatzematge.md) recull el resultat de la prova artificial
+i les comprovacions pendents de la mostra real.
 
 ### Entorn de Databricks
 
@@ -155,6 +156,11 @@ amb Python 3.12.3 i Spark 4.2.0. També he llegit la mateixa taula des d'un altr
 notebook amb Serverless i he obtingut un recompte de tres registres. El
 [registre d'execució](docs/databricks.md#fitxa-dexecució) conté els recomptes,
 les comprovacions i el resum JSON de la prova.
+
+També he superat [01_prova_emmagatzematge.py](notebooks/01_prova_emmagatzematge.py)
+amb Python 3.12.3, Spark 4.2.0 i PyArrow 21.0.0. El
+[registre de T7](docs/emmagatzematge.md#resultat-de-la-prova) conté les ubicacions,
+els recomptes i les sis comprovacions superades.
 
 ## Organització del repositori
 
@@ -194,7 +200,8 @@ anonimitzada i la càrrega de dades reals a Databricks continuen pendents.
 - [x] Databricks permet escriure i recuperar una taula Delta amb dades artificials.
 - [x] El contracte silver i la lectura i escriptura Parquet estan validats en local
   amb dades artificials.
-- [ ] La prova de volum, bronze, silver i exportació Parquet està superada a Databricks.
+- [x] La prova de volum, bronze, silver i exportació Parquet està superada a Databricks
+  amb dades artificials.
 - [ ] Repetir la preparació produeix els mateixos identificadors de mostra.
 - [ ] Els identificadors de la mostra són únics i els recomptes i les exclusions
   entre etapes quadren.
