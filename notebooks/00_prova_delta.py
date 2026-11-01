@@ -1,18 +1,12 @@
 # Databricks notebook source
 # MAGIC %md
 # MAGIC # Prova inicial de lectura i escriptura Delta
-# MAGIC
-# MAGIC Executa aquest notebook amb el còmput gestionat de Databricks Free Edition.
-# MAGIC Utilitza tres ressenyes artificials i crea una taula amb un nom nou a cada
-# MAGIC execució. La taula es conserva per poder consultar-la després.
-# MAGIC
-# MAGIC Cal tenir permís per crear taules al catàleg i esquema actuals.
 
 # COMMAND ----------
 
 import json
 import platform
-from datetime import UTC, date, datetime
+from datetime import date
 from uuid import uuid4
 
 from pyspark.sql import SparkSession
@@ -46,9 +40,6 @@ print(f"Taula de prova: {table_name}")
 # COMMAND ----------
 # MAGIC %md
 # MAGIC ## Registres artificials
-# MAGIC
-# MAGIC Els noms de columna segueixen el contracte silver. Els identificadors
-# MAGIC d'aquesta prova són ficticis i les metadades desconegudes es deixen buides.
 
 # COMMAND ----------
 
@@ -102,10 +93,6 @@ sample = spark.createDataFrame(sample_rows, schema=sample_schema)
 # COMMAND ----------
 # MAGIC %md
 # MAGIC ## Escriptura i lectura de la taula
-# MAGIC
-# MAGIC La taula es crea amb `CREATE TABLE ... USING DELTA AS SELECT`. Si el nom
-# MAGIC ja existeix, la creació falla i conserva la taula existent. La lectura
-# MAGIC posterior utilitza la taula registrada al catàleg.
 
 # COMMAND ----------
 
@@ -126,10 +113,6 @@ restored.orderBy("review_id").show(truncate=False)
 # COMMAND ----------
 # MAGIC %md
 # MAGIC ## Comprovacions i evidència
-# MAGIC
-# MAGIC El resultat només serà `passed` si coincideixen els registres, el recompte
-# MAGIC i les columnes, els identificadors són únics i el format de la taula és Delta.
-# MAGIC Desa el resum JSON a la fitxa d'execució de `docs/databricks.md`.
 
 # COMMAND ----------
 
@@ -151,7 +134,6 @@ checks = {
     "format_is_delta": table_format == "delta",
 }
 evidence = {
-    "executed_at_utc": datetime.now(UTC).isoformat(),
     "python_version": platform.python_version(),
     "spark_version": spark.version,
     "catalog": catalog_name,
@@ -165,10 +147,4 @@ evidence = {
 }
 print(json.dumps(evidence, ensure_ascii=False, indent=2))
 if not all(checks.values()):
-    raise AssertionError("La prova Delta ha fallat. Revisa el resum de comprovacions.")
-
-# COMMAND ----------
-# MAGIC %md
-# MAGIC La taula queda disponible al catàleg amb el nom indicat al resum.
-# MAGIC Conserva aquest nom per comprovar-ne la lectura en una altra sessió.
-# MAGIC Cada execució completa crea una taula de prova diferent.
+    raise AssertionError("La prova Delta ha fallat; el resum conté les comprovacions.")

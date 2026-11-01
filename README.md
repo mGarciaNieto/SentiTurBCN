@@ -6,11 +6,11 @@ Anàlisi de sentiments de ressenyes d'allotjaments de Barcelona. El projecte
 prepararà una base de dades comuna per avaluar models de sentiments, construir
 indicadors i desenvolupar un quadre de comandament.
 
-**Estat: estructura inicial preparada.** El repositori disposa d'un paquet Python
-instal·lable, dependències declarades, exclusions de Git i directoris per a
-documentació, notebooks i proves. La prova Delta amb dades artificials està
-preparada, pendent de validació a Databricks. La preparació de dades reals i la suite
-de proves de pytest encara estan pendents.
+**Estat: estructura inicial i prova Delta validades.** El repositori disposa
+d'un paquet Python instal·lable, dependències declarades, exclusions de Git i
+directoris per a documentació, notebooks i proves. La prova Delta amb dades
+artificials està superada a Databricks amb tres registres. La preparació de
+dades reals i la suite de proves de pytest encara estan pendents.
 
 ## Abast de la primera fita
 
@@ -94,12 +94,12 @@ git clone https://github.com/mGarciaNieto/SentiTurBCN.git
 cd SentiTurBCN
 ```
 
-Si ja tens el projecte obert a VSCode, pots treballar des d'aquesta còpia.
+Si ja tinc el projecte obert a VSCode, continuo treballant des d'aquesta còpia.
 
 ### Entorn local
 
-Cal Python **3.11 o superior**. Des de l'arrel del projecte, crea i activa un
-entorn virtual i instal·la el paquet amb les eines de desenvolupament:
+Cal Python **3.11 o superior**. Des de l'arrel del projecte, creo i activo un
+entorn virtual i instal·lo el paquet amb les eines de desenvolupament:
 
 ```bash
 python3 -m venv .venv
@@ -107,7 +107,7 @@ source .venv/bin/activate
 python -m pip install -e '.[dev]'
 ```
 
-L'ordre d'activació anterior és per a macOS i Linux. A PowerShell, utilitza
+L'ordre d'activació anterior és per a macOS i Linux. A PowerShell, utilitzo
 `.venv\Scripts\Activate.ps1`.
 
 Les dependències es declaren a [pyproject.toml](pyproject.toml): pandas per a les
@@ -130,21 +130,17 @@ de dades executable.
 
 ### Entorn de Databricks
 
-Per a la part de Databricks es preveu utilitzar Free Edition i connectar aquest
-repositori mitjançant una Git folder. Cada integrant utilitzarà els seus propis
-comptes i credencials, sense compartir contrasenyes ni tokens. Queda pendent
-verificar l'accés dels tres integrants i documentar els passos comprovats.
-La [guia de Databricks](docs/databricks.md) recull els passos de connexió i els
-estats de les comprovacions. El notebook
+Utilitzo Databricks Free Edition amb una Git folder vinculada al repositori.
+He comprovat la recuperació de canvis de `main` amb Pull. Tinc pendent comprovar
+l'accés d'Arnau i Kevin amb els seus comptes. El notebook
 [00_prova_delta.py](notebooks/00_prova_delta.py) prepara la prova amb tres
 registres artificials i genera un resum de versions, recomptes i resultats.
-Les referències oficials de partida són la
-[configuració de Git folders](https://docs.databricks.com/aws/en/repos/repos-setup)
-i el [tutorial de càrrega i transformació de dades](https://docs.databricks.com/aws/en/getting-started/dataframes).
 
-La primera prova utilitzarà registres artificials i registrarà les versions
-de Python i Spark, els recomptes i una evidència d'escriptura i lectura Delta.
-Per a aquesta fita s'utilitzarà l'entorn gestionat disponible a Databricks.
+La primera prova ha escrit i recuperat tres registres artificials en format Delta,
+amb Python 3.12.3 i Spark 4.2.0. També he llegit la mateixa taula des d'un altre
+notebook amb Serverless i he obtingut un recompte de tres registres. El
+[registre d'execució](docs/databricks.md#fitxa-dexecució) conté els recomptes,
+les comprovacions i el resum JSON de la prova.
 
 ## Organització del repositori
 
@@ -153,7 +149,7 @@ L'estructura inicial és la següent:
 ```text
 SentiTurBCN/
 ├── docs/              # Fitxa de qualitat, decisions i evidències sense dades personals
-├── notebooks/         # Prova Delta artificial, pendent d'execució a Databricks
+├── notebooks/         # Prova Delta artificial validada a Databricks
 ├── src/
 │   └── sentiturbcn/   # Paquet Python per a preparació i validació
 ├── tests/             # Criteris per a les futures proves amb exemples artificials
@@ -178,8 +174,8 @@ s'afegiran quan s'hagi generat la primera mostra.
 
 - [x] El repositori disposa d'estructura, dependències declarades i exclusions
   per a dades, models, credencials i resultats.
-- [ ] La Git folder permet recuperar els canvis del repositori a Databricks.
-- [ ] Databricks permet escriure i recuperar una taula Delta amb dades artificials.
+- [x] La Git folder permet recuperar els canvis del repositori a Databricks.
+- [x] Databricks permet escriure i recuperar una taula Delta amb dades artificials.
 - [ ] Repetir la preparació produeix els mateixos identificadors de mostra.
 - [ ] Els identificadors de la mostra són únics i els recomptes i les exclusions
   entre etapes quadren.
