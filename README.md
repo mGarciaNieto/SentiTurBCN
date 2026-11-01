@@ -13,6 +13,8 @@ a diversos allotjaments i he preparat una base local de 927.599 ressenyes amb
 les metadades dels allotjaments. El paquet inclou la descàrrega, l'auditoria i
 la preparació de la base, amb proves automatitzades sobre dades artificials.
 La detecció d'idioma, l'anonimització i la mostra de 1.000 ressenyes estan pendents.
+He implementat el mostreig reproduïble amb llavor 42 i l'he comprovat amb
+dades artificials; l'aplicació sobre les ressenyes reals continua pendent.
 
 He superat la prova d'emmagatzematge de T7 a Databricks amb dades artificials:
 volum, taules Delta bronze i silver, i exportació Parquet. He recuperat tres
@@ -55,13 +57,15 @@ La preparació prevista seguirà aquests passos:
 3. Excloure d'aquesta primera mostra els identificadors de ressenya associats a
    diversos allotjaments i comptabilitzar les exclusions. No s'assignarà una
    ubicació arbitrària a aquestes ressenyes.
-4. Integrar la detecció d'idioma i l'anonimització de l'Arnau abans de pujar
-   textos reals a Databricks.
-5. Seleccionar 1.000 ressenyes en anglès sobre dades ordenades de manera estable,
-   utilitzant la llavor 42. Repetir el procés haurà de produir els mateixos
-   identificadors.
-6. Comprovar l'eliminació de correus i telèfons amb exemples artificials i
-   revisar manualment 100 textos per detectar altres dades personals.
+4. Integrar la detecció d'idioma d'Arnau i conservar les ressenyes etiquetades
+   com a anglès.
+5. Seleccionar 1.000 ressenyes en anglès amb el mètode `sha256-v1` i llavor 42,
+   retornant-les ordenades per identificador. Repetir el procés amb les mateixes
+   candidates haurà de produir els mateixos identificadors encara que canviï
+   l'ordre d'entrada.
+6. Aplicar l'anonimització d'Arnau a la mostra, comprovar l'eliminació de correus
+   i telèfons amb exemples artificials i revisar manualment 100 textos per
+   detectar altres dades personals abans de pujar textos reals a Databricks.
 7. Carregar la mostra anonimitzada en un volum de Databricks, generar les taules
    i exportar el Parquet. Documentar-ne la ubicació, la versió i la manera de llegir-lo.
 
@@ -138,6 +142,10 @@ prepara la base intermèdia, exclou identificadors conflictius i relaciona
 les ressenyes amb els allotjaments. Les proves de [tests](tests/README.md)
 utilitzen dades artificials i comproven la integritat, els recomptes i la unió.
 La base conserva el text original i queda pendent d'anonimitzar.
+El mòdul [sampling.py](src/sentiturbcn/sampling.py) selecciona les ressenyes
+etiquetades com a anglès i conserva tots els camps de les files triades.
+El [registre de mostreig](docs/mostreig.md) recull el mètode i la validació
+amb dades artificials.
 El mòdul [storage.py](src/sentiturbcn/storage.py) valida el contracte silver
 i permet escriure i llegir mostres Parquet locals. El
 [registre de T7](docs/emmagatzematge.md) recull el resultat de la prova artificial
@@ -202,6 +210,8 @@ anonimitzada i la càrrega de dades reals a Databricks continuen pendents.
   amb dades artificials.
 - [x] La prova de volum, bronze, silver i exportació Parquet està superada a Databricks
   amb dades artificials.
+- [x] El mostreig de 1.000 ressenyes amb llavor 42 és reproduïble amb dades
+  artificials, també quan canvia l'ordre d'entrada.
 - [ ] Repetir la preparació produeix els mateixos identificadors de mostra.
 - [ ] Els identificadors de la mostra són únics i els recomptes i les exclusions
   entre etapes quadren.

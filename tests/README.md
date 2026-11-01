@@ -27,5 +27,12 @@ He superat també la prova d'integració del notebook T7 a Databricks: tres
 registres artificials a bronze, silver i el Parquet exportat, amb les sis
 comprovacions a `true`.
 
-Queden pendents la reproduïbilitat de la selecció de la mostra i les proves
-d'anonimització amb correus i telèfons artificials.
+He afegit setze proves per al mostreig reproduïble de T6. Comprovo la selecció
+de 1.000 files sobre 1.200 candidates artificials, la repetició del resultat
+i la independència de l'ordre d'entrada. També comprovo la conservació dels
+camps i textos, els identificadors llargs, el rebuig d'entrades insuficients
+o no elegibles i un cas de referència del mètode `sha256-v1`.
+
+Les 46 proves del projecte estan superades en local. Queden pendents la
+validació de la mostra real i les proves d'anonimització amb correus i
+telèfons artificials.
