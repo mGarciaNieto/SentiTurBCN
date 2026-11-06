@@ -12,7 +12,9 @@ d'Inside Airbnb. He exclòs 199.649 files amb identificadors de ressenya associa
 a diversos allotjaments i he preparat una base local de 927.599 ressenyes amb
 les metadades dels allotjaments. El paquet inclou la descàrrega, l'auditoria i
 la preparació de la base, amb proves automatitzades sobre dades artificials.
-La detecció d'idioma, l'anonimització i la mostra de 1.000 ressenyes estan pendents.
+La detecció d'idioma està implementada en local (T08), amb proves artificials;
+la seva execució sobre dades reals, l'anonimització i la mostra de 1.000 ressenyes
+estan pendents. Vegeu [les instruccions de T08](docs/deteccio_idioma.md).
 He implementat el mostreig reproduïble amb llavor 42 i l'he comprovat amb
 dades artificials; l'aplicació sobre les ressenyes reals continua pendent.
 
