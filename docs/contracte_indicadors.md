@@ -120,3 +120,24 @@ agrupació. El quadre de comandament calcula els indicadors a partir de les sume
 
 Per evitar conclusions basades en molt poques ressenyes, el quadre de
 comandament no mostra cap valor calculat sobre menys de 5 ressenyes.
+
+## Agregació
+
+El mòdul [indicators.py](../src/sentiturbcn/indicators.py) genera les files de
+`review_counts` amb la funció `aggregate_review_counts`. Rep dues taules que es
+relacionen per `review_id`:
+
+| Entrada | Camps utilitzats |
+| --- | --- |
+| Silver | `review_id`, `review_date`, `language`, `district`, `room_type` |
+| Resultats per ressenya (gold) | `review_id`, `sentiment`, `topic_id` |
+
+- Les ressenyes d'idiomes diferents de `en`, `es` i `ca` es descarten.
+- Totes les altres han de tenir un resultat; si no, l'agregació s'atura.
+- Els districtes absents o buits es desen com a `unknown`.
+- El resultat no conté `run_id`, que s'assigna en carregar les files a PostgreSQL.
+
+Les proves de [test_indicators.py](../tests/test_indicators.py) utilitzen dades
+artificials. També he carregat 1.474 files agregades a partir de 2.000 ressenyes
+artificials en un PostgreSQL 16 creat amb l'esquema, sense cap rebuig de les
+restriccions. La càrrega automàtica a PostgreSQL continua pendent.
