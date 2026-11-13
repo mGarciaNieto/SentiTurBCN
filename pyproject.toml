@@ -26,6 +26,7 @@ dashboard = [
     "streamlit>=1.40,<2",
 ]
 nlp = [
+    "bertopic>=0.16,<1",
     "sentence-transformers>=3,<6",
 ]
 
