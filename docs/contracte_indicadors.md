@@ -140,4 +140,46 @@ relacionen per `review_id`:
 Les proves de [test_indicators.py](../tests/test_indicators.py) utilitzen dades
 artificials. També he carregat 1.474 files agregades a partir de 2.000 ressenyes
 artificials en un PostgreSQL 16 creat amb l'esquema, sense cap rebuig de les
-restriccions. La càrrega automàtica a PostgreSQL continua pendent.
+restriccions.
+
+## Càrrega
+
+El mòdul [indicators_db.py](../src/sentiturbcn/indicators_db.py) carrega una
+execució amb `load_run`. Rep els recomptes de `aggregate_review_counts` i la
+taula de temes (`topic_id`, `label`, `keywords`), i omple `pipeline_run`,
+`run_source`, `topic` i `review_counts` en una sola transacció: si alguna fila
+incompleix una restricció, no es desa res. Cada càrrega crea un `run_id` nou.
+
+Abans de connectar, comprova que tots els temes dels recomptes tenen etiqueta.
+Els totals de `pipeline_run` i `run_source` se sumen a partir dels recomptes.
+
+La connexió es llegeix de les variables `POSTGRES_*` del fitxer `.env`, de
+manera que passar del PostgreSQL local al del núvol només és un canvi de
+configuració.
+
+### PostgreSQL local
+
+El servei `postgres` de `docker-compose.yaml` (perfil `postgres`) és l'alternativa
+local a la instància del núvol. En crear el volum executa els fitxers de
+`db/postgres/`. Al `.env` cal posar `POSTGRES_HOST=postgres`,
+`POSTGRES_SSLMODE=disable` i una contrasenya a `POSTGRES_PASSWORD`.
+
+```bash
+docker compose --profile postgres up -d --wait postgres
+docker compose run --rm dashboard python -m sentiturbcn.synthetic_indicators --load
+```
+
+El segon comandament genera 5.000 ressenyes artificials amb llavor 42, les
+agrega i les carrega com una execució amb el model `synthetic`. Admet
+`--reviews`, `--seed` i `--languages en,es,ca`. Serveix per desenvolupar el
+quadre de comandament sense dades reals.
+
+Si canvia l'esquema, cal recrear el volum (s'esborren les dades locals):
+
+```bash
+docker compose --profile postgres down -v
+```
+
+He comprovat aquests comandaments amb PostgreSQL 16: les 5.000 ressenyes
+artificials generen 3.518 files de `review_counts` que sumen 5.000, i una
+càrrega amb un idioma no admès es rebutja sense deixar cap execució a mitges.
