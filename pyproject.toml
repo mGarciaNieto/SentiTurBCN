@@ -21,7 +21,11 @@ dev = [
     "ruff>=0.9,<1",
 ]
 dashboard = [
+    "psycopg[binary]>=3.2,<4",
     "streamlit>=1.40,<2",
+]
+postgres = [
+    "psycopg[binary]>=3.2,<4",
 ]
 
 [tool.setuptools.packages.find]
