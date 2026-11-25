@@ -11,6 +11,8 @@ requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE"]
 dependencies = [
+    "deltalake>=1.1,<2",
+    "langdetect>=1.0.9,<1.1",
     "pandas>=2.2,<4",
     "pyarrow>=18,<27",
 ]
@@ -26,6 +28,9 @@ dashboard = [
 ]
 postgres = [
     "psycopg[binary]>=3.2,<4",
+nlp = [
+    "bertopic>=0.16,<1",
+    "sentence-transformers>=3,<6",
 ]
 
 [tool.setuptools.packages.find]

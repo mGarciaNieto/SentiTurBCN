@@ -62,6 +62,7 @@ def download_sources(directory: Path) -> dict:
                 # L'enllaç falla si un altre procés ja ha creat el destí.
                 destination.hardlink_to(partial_path)
             finally:
+                partial.close()
                 partial_path.unlink(missing_ok=True)
         downloaded[name] = {"file": destination.name, "status": "downloaded"}
     return downloaded

@@ -36,3 +36,20 @@ services:
 
 volumes:
   postgres-data:
+
+  # Started on demand: docker compose run --rm nlp python -m sentiturbcn.<module> ...
+  nlp:
+    profiles: ["nlp"]
+    build:
+      context: .
+      dockerfile: nlp/Dockerfile
+    image: sentiturbcn-nlp
+    user: "${NLP_UID:-1000}:${NLP_GID:-1000}"
+    cpus: 4
+    mem_limit: 6g
+    volumes:
+      - ./data:/app/data
+      - nlp-models:/cache
+
+volumes:
+  nlp-models:
