@@ -23,7 +23,11 @@ dev = [
     "ruff>=0.9,<1",
 ]
 dashboard = [
-    "streamlit>=1.40,<2",
+    "psycopg[binary]>=3.2,<4",
+    "streamlit>=1.50,<2",
+]
+postgres = [
+    "psycopg[binary]>=3.2,<4",
 ]
 nlp = [
     "bertopic>=0.16,<1",

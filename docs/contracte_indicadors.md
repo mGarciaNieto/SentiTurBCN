@@ -1,0 +1,185 @@
+# Contracte dels indicadors
+
+Aquest document defineix la estrcutura de les taules PostgreSQL que alimenten el dashboard. L'esquema es crea amb
+[db/postgres/001_indicators.sql](../db/postgres/001_indicators.sql), que es pot
+tornar a executar sense efectes si les taules ja existeixen.
+
+PostgreSQL només conté recomptes agregats. No s'hi desen textos de ressenyes,
+`review_id`, `listing_id` ni cap altre identificador.
+
+## Origen
+
+Cada ressenya de gold té un sentiment (`positive`, `neutral` o `negative`) i un
+únic tema de BERTopic. Les ressenyes sense tema reben el tema `-1`. L'agregació
+creua aquests resultats amb els camps de silver `review_date`, `district`,
+`room_type` i `language`, i amb la font de cada ressenya.
+
+L'agregació tradueix els camps propis de cada font a un vocabulari comú, de
+manera que es puguin combinar diverses fonts sense canviar l'esquema.
+
+## Tipus d'establiment
+
+Es guarden dos nivells:
+
+- `establishment_type`: categoria general, comparable entre fonts.
+- `establishment_subtype`: detall propi de la font.
+
+| Font | Valor d'origen | `establishment_type` | `establishment_subtype` |
+| --- | --- | --- | --- |
+| `inside_airbnb_bcn` | `room_type = Entire home/apt` | `tourist_apartment` | `entire_home` |
+| `inside_airbnb_bcn` | `room_type = Private room` | `tourist_apartment` | `private_room` |
+| `inside_airbnb_bcn` | `room_type = Shared room` | `tourist_apartment` | `shared_room` |
+| `inside_airbnb_bcn` | `room_type = Hotel room` | `hotel` | `hotel_room` |
+| Qualsevol | Valor absent o no reconegut | `unknown` | `unknown` |
+
+`data_source` indica la plataforma d'origen i `establishment_type` el tipus
+d'establiment. Una habitació d'hotel publicada a Airbnb es classifica com a
+`hotel` amb `data_source = inside_airbnb_bcn`.
+
+Valors admesos per a `establishment_type`: `tourist_apartment`, `hotel` i
+`unknown`. Una font nova que necessiti altres valors (per exemple `restaurant`)
+els ha d'afegir primer en aquesta taula. Això implica un canvi d'abast que s'ha
+de recollir a la memòria i en una acta.
+
+## Taules
+
+Totes les taules són a l'esquema `indicators`.
+
+### `pipeline_run`
+
+Una fila per execució del pipeline. Cada execució afegeix dades noves i no
+esborra les anteriors.
+
+| Camp | Contingut |
+| --- | --- |
+| `run_id` | Identificador de l'execució, generat per PostgreSQL. |
+| `created_at` | Moment de la càrrega. |
+| `review_count` | Ressenyes processades en l'execució, sumant totes les fonts. |
+| `sentiment_model` | Model de sentiments utilitzat. |
+| `embedding_model` | Model d'embeddings utilitzat. |
+
+La vista `latest_run` retorna l'execució més recent, que és la que mostra el
+quadre de comandament.
+
+### `run_source`
+
+Fonts processades en cada execució. Una execució pot combinar-ne diverses.
+
+| Camp | Contingut |
+| --- | --- |
+| `run_id` | Execució. |
+| `data_source` | Font de les ressenyes, per exemple `inside_airbnb_bcn`. |
+| `source_capture_date` | Data de la captura d'origen. |
+| `review_count` | Ressenyes processades d'aquesta font. |
+
+### `topic`
+
+Temes detectats en cada execució.
+
+| Camp | Contingut |
+| --- | --- |
+| `run_id` | Execució. |
+| `topic_id` | Identificador del tema de BERTopic; `-1` per a les ressenyes sense tema. |
+| `label` | Etiqueta assignada (neteja, transport, preu...). |
+| `keywords` | Paraules més representatives del tema. |
+| `is_outlier` | Cert per al tema `-1`. |
+
+### `review_counts`
+
+Recompte de ressenyes per mes, font, districte, tipus i subtipus
+d'establiment, idioma i tema, desglossat per sentiment.
+
+| Camp | Contingut |
+| --- | --- |
+| `run_id` | Execució. |
+| `period_month` | Primer dia del mes de la ressenya. |
+| `data_source` | Font; ha d'existir a `run_source` per a la mateixa execució. |
+| `district` | Districte; `unknown` si no se'n disposa. |
+| `establishment_type` | Tipus d'establiment; vegeu [Tipus d'establiment](#tipus-destabliment). |
+| `establishment_subtype` | Subtipus propi de la font; `unknown` si no se'n disposa. |
+| `language` | `en`, `es` o `ca`. |
+| `topic_id` | Tema. |
+| `review_count` | Total de ressenyes del grup. |
+| `positive_count`, `neutral_count`, `negative_count` | Ressenyes de cada sentiment. La suma ha de coincidir amb `review_count`. |
+
+Només s'hi desen grups amb almenys una ressenya.
+
+## Càlcul dels indicadors
+
+Es guarden recomptes, no percentatges, perquè es puguin sumar en qualsevol
+agrupació. El quadre de comandament calcula els indicadors a partir de les sumes:
+
+| Indicador | Càlcul |
+| --- | --- |
+| Evolució de la satisfacció | `(positive - negative) / review_count` per `period_month` |
+| Motius de queixa | Temes amb més ressenyes `negative` |
+| Aspectes valorats | Temes amb més ressenyes `positive` |
+| Diferències per zona o establiment | Els indicadors anteriors agrupats per `district`, `establishment_type` o `establishment_subtype` |
+| Diferències per font | Els indicadors anteriors agrupats per `data_source` |
+| Ressenyes sense tema | Percentatge de `review_count` amb `topic_id = -1` |
+
+Per evitar conclusions basades en molt poques ressenyes, el quadre de
+comandament no mostra cap valor calculat sobre menys de 5 ressenyes.
+
+## Agregació
+
+El mòdul [indicators.py](../src/sentiturbcn/indicators.py) genera les files de
+`review_counts` amb la funció `aggregate_review_counts`. Rep dues taules que es
+relacionen per `review_id`:
+
+| Entrada | Camps utilitzats |
+| --- | --- |
+| Silver | `review_id`, `review_date`, `language`, `district`, `room_type` |
+| Resultats per ressenya (gold) | `review_id`, `sentiment`, `topic_id` |
+
+- Les ressenyes d'idiomes diferents de `en`, `es` i `ca` es descarten.
+- Totes les altres han de tenir un resultat; si no, l'agregació s'atura.
+- Els districtes absents o buits es desen com a `unknown`.
+- El resultat no conté `run_id`, que s'assigna en carregar les files a PostgreSQL.
+
+Les proves de [test_indicators.py](../tests/test_indicators.py) utilitzen dades
+artificials. També he carregat 1.474 files agregades a partir de 2.000 ressenyes
+artificials en un PostgreSQL 16 creat amb l'esquema, sense cap rebuig de les
+restriccions.
+
+## Càrrega
+
+El mòdul [indicators_db.py](../src/sentiturbcn/indicators_db.py) carrega una
+execució amb `load_run`. Rep els recomptes de `aggregate_review_counts` i la
+taula de temes (`topic_id`, `label`, `keywords`), i omple `pipeline_run`,
+`run_source`, `topic` i `review_counts` en una sola transacció: si alguna fila
+incompleix una restricció, no es desa res. Cada càrrega crea un `run_id` nou.
+
+Abans de connectar, comprova que tots els temes dels recomptes tenen etiqueta.
+Els totals de `pipeline_run` i `run_source` se sumen a partir dels recomptes.
+
+La connexió es llegeix de les variables `POSTGRES_*` del fitxer `.env`, de
+manera que passar del PostgreSQL local al del núvol només és un canvi de
+configuració.
+
+### PostgreSQL local
+
+El servei `postgres` de `docker-compose.yaml` (perfil `postgres`) és l'alternativa
+local a la instància del núvol. En crear el volum executa els fitxers de
+`db/postgres/`. Al `.env` cal posar `POSTGRES_HOST=postgres`,
+`POSTGRES_SSLMODE=disable` i una contrasenya a `POSTGRES_PASSWORD`.
+
+```bash
+docker compose --profile postgres up -d --wait postgres
+docker compose run --rm dashboard python -m sentiturbcn.synthetic_indicators --load
+```
+
+El segon comandament genera 5.000 ressenyes artificials amb llavor 42, les
+agrega i les carrega com una execució amb el model `synthetic`. Admet
+`--reviews`, `--seed` i `--languages en,es,ca`. Serveix per desenvolupar el
+quadre de comandament sense dades reals.
+
+Si canvia l'esquema, cal recrear el volum (s'esborren les dades locals):
+
+```bash
+docker compose --profile postgres down -v
+```
+
+He comprovat aquests comandaments amb PostgreSQL 16: les 5.000 ressenyes
+artificials generen 3.518 files de `review_counts` que sumen 5.000, i una
+càrrega amb un idioma no admès es rebutja sense deixar cap execució a mitges.
