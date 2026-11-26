@@ -24,10 +24,11 @@ dev = [
 ]
 dashboard = [
     "psycopg[binary]>=3.2,<4",
-    "streamlit>=1.40,<2",
+    "streamlit>=1.50,<2",
 ]
 postgres = [
     "psycopg[binary]>=3.2,<4",
+]
 nlp = [
     "bertopic>=0.16,<1",
     "sentence-transformers>=3,<6",

@@ -34,9 +34,6 @@ services:
       timeout: 3s
       retries: 10
 
-volumes:
-  postgres-data:
-
   # Started on demand: docker compose run --rm nlp python -m sentiturbcn.<module> ...
   nlp:
     profiles: ["nlp"]
@@ -52,4 +49,5 @@ volumes:
       - nlp-models:/cache
 
 volumes:
+  postgres-data:
   nlp-models:
