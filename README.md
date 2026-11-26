@@ -15,6 +15,10 @@ la preparació de la base, amb proves automatitzades sobre dades artificials.
 La detecció d'idioma està implementada en local (T08), amb proves artificials;
 la seva execució sobre dades reals, l'anonimització i la mostra de 1.000 ressenyes
 estan pendents. Vegeu [les instruccions de T08](docs/deteccio_idioma.md).
+La preparació de textos per a NLP (T09) disposa d'un comandament local sobre
+el contracte silver, amb proves artificials. S'ha executat una prova local amb
+1.000 ressenyes reals i anonimització provisional; la revisió manual de privacitat
+continua pendent. Vegeu [les instruccions de T09](docs/preparacio_textos.md).
 He implementat el mostreig reproduïble amb llavor 42 i l'he comprovat amb
 dades artificials; l'aplicació sobre les ressenyes reals continua pendent.
 
