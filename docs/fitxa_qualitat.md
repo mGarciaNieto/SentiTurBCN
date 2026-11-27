@@ -106,9 +106,12 @@ la unicitat de `review_id`, l'esquema i la coincidència de les metadades amb el
 fitxer d'allotjaments. Les empremtes dels dos originals es mantenen iguals.
 He trobat zero valors absents en `district`, `neighbourhood` i `room_type`.
 
-La base encara no incorpora `language` ni `text_clean`. La integració de les
-funcions de detecció d'idioma i anonimització d'Arnau està pendent. Encara no he
-carregat dades reals a Databricks ni he generat la mostra silver.
+La base encara no incorpora `language` ni `text_clean`. He implementat el
+[tractament de T6](../src/sentiturbcn/anonymization.py) sobre la sortida etiquetada
+de T8. Emmascara correus, telèfons en format espanyol o internacional i noms
+detectats pel model anglès de spaCy. He generat una sortida silver de prova amb
+exemples artificials. La mostra real revisada i la pujada a Databricks continuen
+pendents.
 
 ## Traçabilitat de la mostra
 
@@ -130,7 +133,7 @@ continua pendent, igual que la versió i la configuració del detector d'idioma.
 ## Validació i lliurament
 
 - Unicitat de `review_id` i coincidència dels identificadors en repetir la mostra real: pendent.
-- Correus i telèfons eliminats en exemples artificials: pendent.
+- Correus, telèfons i noms detectats emmascarats en exemples artificials: comprovat.
 - Revisió manual de 100 textos i incidències detectades: pendent.
 - Metadades absents de la mostra final, per camp: pendent.
 - Versió de la mostra i ubicació del volum, les taules i el Parquet: pendent.

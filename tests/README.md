@@ -33,6 +33,6 @@ i la independència de l'ordre d'entrada. També comprovo la conservació dels
 camps i textos, els identificadors llargs, el rebuig d'entrades insuficients
 o no elegibles i un cas de referència del mètode `sha256-v1`.
 
-Les 46 proves del projecte estan superades en local. Queden pendents la
-validació de la mostra real i les proves d'anonimització amb correus i
-telèfons artificials.
+Per a l'anonimització de T6, comprovo el tractament de correus, telèfons i noms
+amb exemples artificials, el contracte silver, el mostreig reproduïble i la
+protecció dels fitxers de sortida. La revisió de la mostra real queda pendent.

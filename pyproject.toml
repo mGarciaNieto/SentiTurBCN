@@ -33,6 +33,10 @@ nlp = [
     "bertopic>=0.16,<1",
     "sentence-transformers>=3,<6",
 ]
+anonymization = [
+    "phonenumbers>=9,<10",
+    "spacy>=3.8.18,<3.9",
+]
 
 [tool.setuptools.packages.find]
 where = ["src"]

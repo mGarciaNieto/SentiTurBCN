@@ -69,9 +69,10 @@ La preparació prevista seguirà aquests passos:
    retornant-les ordenades per identificador. Repetir el procés amb les mateixes
    candidates haurà de produir els mateixos identificadors encara que canviï
    l'ordre d'entrada.
-6. Aplicar l'anonimització d'Arnau a la mostra, comprovar l'eliminació de correus
-   i telèfons amb exemples artificials i revisar manualment 100 textos per
-   detectar altres dades personals abans de pujar textos reals a Databricks.
+6. Executar [el tractament de T6](src/sentiturbcn/anonymization.py) sobre la
+   mostra per emmascarar correus, telèfons i noms detectats, i revisar manualment
+   100 textos abans de pujar la mostra real a Databricks. Els identificadors
+   del contracte silver es conserven i permeten relacionar la mostra amb l'origen.
 7. Carregar la mostra anonimitzada en un volum de Databricks, generar les taules
    i exportar el Parquet. Documentar-ne la ubicació, la versió i la manera de llegir-lo.
 
@@ -202,8 +203,8 @@ anonimitzada i la càrrega de dades reals a Databricks continuen pendents.
 
 | Integrant | Responsabilitat inicial |
 | --- | --- |
-| Manuel | Estructura del repositori, accés a Databricks, lectura de fonts, unió de dades, emmagatzematge i exportació. |
-| Arnau | Detecció de l'anglès, anonimització i avaluació del model de sentiments. |
+| Manuel | Estructura del repositori, accés a Databricks, lectura de fonts, unió de dades, anonimització (T6), emmagatzematge i exportació. |
+| Arnau | Detecció de l'anglès, preparació dels textos per a NLP i avaluació del model de sentiments. |
 | Kevin | Indicadors i disseny del quadre de comandament sobre el contracte comú; després, embeddings i temes amb la mostra real. |
 
 ## Criteris de finalització de la primera fita
