@@ -19,6 +19,10 @@ La preparació de textos per a NLP (T09) disposa d'un comandament local sobre
 el contracte silver, amb proves artificials. S'ha executat una prova local amb
 1.000 ressenyes reals i anonimització provisional; la revisió manual de privacitat
 continua pendent. Vegeu [les instruccions de T09](docs/preparacio_textos.md).
+La integració del model de sentiments (T10) disposa d'un comandament al servei
+NLP per llegir silver i escriure prediccions Delta o Parquet amb `review_id`.
+Vegeu [les instruccions de T10](docs/sentiments.md). L'avaluació amb etiquetes
+manuals correspon a T11.
 He implementat el mostreig reproduïble amb llavor 42 i l'he comprovat amb
 dades artificials; l'aplicació sobre les ressenyes reals continua pendent.
 
