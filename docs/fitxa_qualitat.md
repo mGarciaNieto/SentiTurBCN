@@ -6,8 +6,7 @@ absències i la relació entre els fitxers. Els originals es conserven intactes
 a `data/raw`, fora de Git. També he preparat la base local de T6 amb els
 identificadors conflictius exclosos. Aquest registre només conté resultats agregats.
 
-**Estat: originals auditats i base local preparada; detecció d'idioma,
-anonimització i mostra final pendents.**
+**Estat: originals auditats i mostra Silver revisada en local.**
 
 ## Procedència
 
@@ -82,7 +81,6 @@ ressenyes sense allotjament, i coincideixen amb els de l'auditoria.
 He exclòs de la base totes les files dels identificadors associats a diversos
 allotjaments. Després de relacionar les ressenyes amb les metadades, he obtingut
 **927.599 ressenyes** amb identificadors únics. Els originals es mantenen intactes.
-La selecció per idioma i la generació de la mostra continuen pendents.
 
 ## Base intermèdia local
 
@@ -109,9 +107,9 @@ He trobat zero valors absents en `district`, `neighbourhood` i `room_type`.
 La base encara no incorpora `language` ni `text_clean`. He implementat el
 [tractament de T6](../src/sentiturbcn/anonymization.py) sobre la sortida etiquetada
 de T8. Emmascara correus, telèfons en format espanyol o internacional i noms
-detectats pel model anglès de spaCy. He generat una sortida silver de prova amb
-exemples artificials. La mostra real revisada i la pujada a Databricks continuen
-pendents.
+detectats pel model anglès de spaCy. He desat la mostra real revisada a
+`data/interim/silver_sample.parquet`, fora de Git. La càrrega a Databricks
+està documentada al [registre de T7](emmagatzematge.md#resultat-de-la-mostra-real).
 
 ## Traçabilitat de la mostra
 
@@ -121,22 +119,28 @@ pendents.
 | Exclusió de ressenyes amb diversos allotjaments | 1.127.248 | 199.649 | 927.599 | Identificadors associats a més d'un allotjament |
 | Unió de ressenyes i allotjaments | 927.599 | 0 | 927.599 | Cap ressenya sense allotjament |
 | Validació de dates, textos i duplicats sobre els camps conservats | 927.599 | 0 | 927.599 | Cap data invàlida, text buit o duplicat addicional |
-| Detecció i selecció de l'anglès | Pendent | Pendent | Pendent | Pendent |
-| Selecció amb ordre estable i llavor 42 | Pendent | Pendent | Pendent | Pendent |
-| Anonimització i validació final | Pendent | Pendent | Pendent | Pendent |
+| Detecció i selecció de l'anglès en ordre de mostreig | 1.792 | 744 | 1.048 | Etiqueta diferent de `en` |
+| Selecció amb ordre estable i llavor 42 | 1.048 | 48 | 1.000 | Prioritat posterior al tall de la mostra |
+| Emmascarament i validació Silver | 1.000 | 0 | 1.000 | Cap fila descartada |
 
-Els recomptes de les etapes executades quadren. He definit el criteri de mostreig
-`sha256-v1` amb llavor 42 i ordre de sortida per identificador, i l'he validat
-amb dades artificials al [registre de mostreig](mostreig.md). La selecció real
-continua pendent, igual que la versió i la configuració del detector d'idioma.
+He avaluat les primeres 1.792 files segons `sha256-v1` amb `langdetect` 1.0.9
+i llavor 42. He conservat les primeres 1.000 etiquetades com a anglès i les he
+ordenat per identificador. Els recomptes per idioma corresponen només a les
+files avaluades del [mostreig](mostreig.md).
 
 ## Validació i lliurament
 
-- Unicitat de `review_id` i coincidència dels identificadors en repetir la mostra real: pendent.
+- He comprovat que els 1.000 `review_id` són únics i que es repeteixen quan
+  inverteixo l'ordre dels identificadors d'entrada.
 - Correus, telèfons i noms detectats emmascarats en exemples artificials: comprovat.
-- Revisió manual de 100 textos i incidències detectades: pendent.
-- Metadades absents de la mostra final, per camp: pendent.
-- Versió de la mostra i ubicació del volum, les taules i el Parquet: pendent.
+- He substituït 405 mencions detectades com a persona amb `en_core_web_sm` 3.8.0.
+  Les comprovacions automàtiques no han detectat correus ni telèfons residuals.
+- He donat per bona la revisió manual de la selecció de 100 textos amb llavor 43.
+- He comprovat que les metadades coincideixen amb les de la base i que no hi ha
+  valors absents a `district`, `neighbourhood` ni `room_type`.
+- He comprovat que T09 pot llegir la mostra local.
+- Mostra `v1`, amb el volum, les taules i el Parquet exportat verificats a T7.
 - Evidència que l'Arnau i en Kevin poden llegir el Parquet: pendent.
 
-La mostra compartida encara no està disponible.
+La mostra és a Databricks. Queda pendent comprovar la lectura amb els comptes
+de l'Arnau i en Kevin.
