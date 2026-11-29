@@ -8,7 +8,7 @@ neutre i vermell negatiu (validats per a daltonisme sobre fons clar i fosc).
 import altair as alt
 import pandas as pd
 
-from sentiturbcn.dashboard_data import SENTIMENT_LABELS, SENTIMENT_ORDER
+from sentiturbcn.dashboard_data import PERIODS, SENTIMENT_LABELS, SENTIMENT_ORDER
 
 SENTIMENT_COLORS = {"negative": "#ec4647", "neutral": "#9c9c9c", "positive": "#257de0"}
 BASELINE_COLOR = "#888888"
@@ -16,7 +16,12 @@ ROW_STEP = 28
 # Els noms de tema i de districte són llargs: no s'han de retallar.
 CATEGORY_AXIS = alt.Axis(labelLimit=240, title=None)
 
-MONTH = alt.Axis(format="%m/%Y", labelAngle=-45, title=None)
+# Unitat de temps de Vega-Lite i format de les dates per a cada agregació.
+PERIOD_FORMATS = {
+    "month": ("yearmonth", "%m/%Y"),
+    "quarter": ("yearquarter", "T%q %Y"),
+    "year": ("year", "%Y"),
+}
 TOOLTIP_COUNT = alt.Tooltip("sentiment_count:Q", title="Ressenyes", format=",d")
 TOOLTIP_SHARE = alt.Tooltip("share:Q", title="Percentatge", format=".0%")
 TOOLTIP_TOTAL = alt.Tooltip("review_count:Q", title="Total", format=",d")
@@ -64,14 +69,35 @@ def sentiment_split(shares: pd.DataFrame) -> alt.LayerChart:
     return (bars + labels).properties(height=alt.Step(48))
 
 
-def satisfaction_line(months: pd.DataFrame) -> alt.LayerChart:
-    """Índex de satisfacció mensual sobre l'escala completa, amb la línia del 0."""
-    frame = months.dropna(subset=["satisfaction"])
+def _period_encodings(period: str) -> tuple[alt.X, alt.Tooltip]:
+    unit, date_format = PERIOD_FORMATS[period]
+    axis = alt.Axis(format=date_format, labelAngle=-45, title=None)
+    return (
+        alt.X(f"{unit}(period_start):T", axis=axis),
+        alt.Tooltip(
+            f"{unit}(period_start):T", title=PERIODS[period], format=date_format
+        ),
+    )
+
+
+def period_labels(starts: pd.Series, period: str) -> pd.Series:
+    """Text de cada període: 07/2025, T3 2025 o 2025."""
+    if period == "month":
+        return starts.dt.strftime("%m/%Y")
+    if period == "quarter":
+        return "T" + starts.dt.quarter.astype(str) + " " + starts.dt.year.astype(str)
+    return starts.dt.year.astype(str)
+
+
+def satisfaction_line(table: pd.DataFrame, period: str = "month") -> alt.LayerChart:
+    """Índex de satisfacció per període sobre l'escala completa, amb la línia del 0."""
+    frame = table.dropna(subset=["satisfaction"])
+    x, when = _period_encodings(period)
     line = (
         alt.Chart(frame)
         .mark_line(point=alt.OverlayMarkDef(size=64, filled=True), strokeWidth=2)
         .encode(
-            x=alt.X("period_month:T", axis=MONTH),
+            x=x,
             y=alt.Y(
                 "satisfaction:Q",
                 title="Satisfacció",
@@ -80,7 +106,7 @@ def satisfaction_line(months: pd.DataFrame) -> alt.LayerChart:
             ),
             color=alt.value(SENTIMENT_COLORS["positive"]),
             tooltip=[
-                alt.Tooltip("period_month:T", title="Mes", format="%m/%Y"),
+                when,
                 TOOLTIP_SATISFACTION,
                 TOOLTIP_TOTAL,
             ],
@@ -94,18 +120,28 @@ def satisfaction_line(months: pd.DataFrame) -> alt.LayerChart:
     return (zero + line).properties(height=280)
 
 
-def monthly_volume(shares: pd.DataFrame) -> alt.Chart:
-    """Ressenyes per mes, apilades per sentiment."""
+def period_volume(shares: pd.DataFrame, period: str = "month") -> alt.Chart:
+    """Ressenyes per període, apilades per sentiment.
+
+    L'eix és ordinal perquè cada etiqueta quedi centrada sota la seva barra.
+    """
+    frame = shares.sort_values("period_start").copy()
+    frame["period_label"] = period_labels(frame["period_start"], period)
+    _, when = _period_encodings(period)
     return (
-        alt.Chart(shares)
+        alt.Chart(frame)
         .mark_bar()
         .encode(
-            x=alt.X("yearmonth(period_month):T", axis=MONTH),
+            x=alt.X(
+                "period_label:O",
+                sort=frame["period_label"].unique().tolist(),
+                axis=alt.Axis(labelAngle=-45, labelOverlap=True, title=None),
+            ),
             y=alt.Y("sentiment_count:Q", title="Ressenyes", stack="zero"),
             color=sentiment_color(),
             order=alt.Order("sentiment_order:Q"),
             tooltip=[
-                alt.Tooltip("period_month:T", title="Mes", format="%m/%Y"),
+                when,
                 "sentiment_label:N",
                 TOOLTIP_COUNT,
                 TOOLTIP_SHARE,

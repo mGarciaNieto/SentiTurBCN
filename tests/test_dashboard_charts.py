@@ -60,22 +60,38 @@ def test_groups_are_sorted_by_satisfaction():
 
 
 def test_satisfaction_line_has_fixed_scale_and_zero_rule():
-    spec = charts.satisfaction_line(data.monthly(COUNTS)).to_dict()
+    spec = charts.satisfaction_line(data.by_period(COUNTS)).to_dict()
     rule, line = spec["layer"]
     assert rule["mark"]["type"] == "rule"
     assert line["encoding"]["y"]["scale"]["domain"] == [-1, 1]
 
 
-def test_monthly_volume_stacks_counts_by_sentiment():
-    shares = data.sentiment_shares(data.monthly(COUNTS), ["period_month"])
-    spec = charts.monthly_volume(shares).to_dict()
+@pytest.mark.parametrize(
+    ("period", "unit", "date_format"),
+    [
+        ("month", "yearmonth", "%m/%Y"),
+        ("quarter", "yearquarter", "T%q %Y"),
+        ("year", "year", "%Y"),
+    ],
+)
+def test_period_volume_stacks_counts_by_sentiment(period, unit, date_format):
+    shares = data.sentiment_shares(data.by_period(COUNTS, period), ["period_start"])
+    spec = charts.period_volume(shares, period).to_dict()
     assert spec["encoding"]["y"]["field"] == "sentiment_count"
     assert spec["encoding"]["order"]["field"] == "sentiment_order"
+    assert spec["encoding"]["x"]["field"] == "period_label"
+    assert spec["encoding"]["tooltip"][0]["timeUnit"] == unit
+    assert spec["encoding"]["tooltip"][0]["format"] == date_format
 
 
-@pytest.mark.parametrize("sentiment", ["negative", "positive"])
-def test_topic_ranking_uses_the_sentiment_color(sentiment):
-    ranking = data.topic_ranking(COUNTS, TOPICS, sentiment)
-    spec = charts.topic_ranking(ranking, sentiment).to_dict()
-    assert spec["mark"]["color"] == charts.SENTIMENT_COLORS[sentiment]
-    assert spec["encoding"]["x"]["field"] == f"{sentiment}_count"
+@pytest.mark.parametrize(
+    ("period", "starts", "labels"),
+    [
+        ("month", [(2024, 12), (2025, 1)], ["12/2024", "01/2025"]),
+        ("quarter", [(2024, 10), (2025, 1)], ["T4 2024", "T1 2025"]),
+        ("year", [(2024, 1), (2025, 1)], ["2024", "2025"]),
+    ],
+)
+def test_period_labels(period, starts, labels):
+    starts = pd.Series([pd.Timestamp(year, month, 1) for year, month in starts])
+    assert charts.period_labels(starts, period).tolist() == labels

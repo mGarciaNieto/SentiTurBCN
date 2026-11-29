@@ -73,14 +73,81 @@ def test_groups_sum_rows_from_other_dimensions():
     assert table["satisfaction"].tolist() == pytest.approx([0.0, 1.0])
 
 
-def test_monthly_is_sorted_by_month():
-    table = data.monthly(
+def test_by_month_is_sorted_by_month():
+    table = data.by_period(
         counts(((2025, 9), "Gràcia", 0, 5, 0, 0), ((2025, 1), "Gràcia", 0, 5, 0, 0))
     )
-    assert table["period_month"].tolist() == [
+    assert table["period_start"].tolist() == [
         pd.Timestamp(2025, 1, 1),
         pd.Timestamp(2025, 9, 1),
     ]
+
+
+@pytest.mark.parametrize(
+    ("period", "starts", "totals"),
+    [
+        ("quarter", [(2024, 10), (2025, 1), (2025, 4)], [2, 6, 3]),
+        ("year", [(2024, 1), (2025, 1)], [2, 9]),
+    ],
+)
+def test_by_period_groups_months(period, starts, totals):
+    rows = counts(
+        ((2024, 12), "Gràcia", 0, 2, 0, 0),
+        ((2025, 1), "Gràcia", 0, 1, 0, 2),
+        ((2025, 3), "Sants", 1, 3, 0, 0),
+        ((2025, 4), "Gràcia", 0, 3, 0, 0),
+    )
+    table = data.by_period(rows, period)
+    assert table["period_start"].tolist() == [pd.Timestamp(*s, 1) for s in starts]
+    assert table["review_count"].tolist() == totals
+
+
+def test_by_period_rejects_unknown_period():
+    with pytest.raises(ValueError):
+        data.by_period(counts(((2025, 1), "Gràcia", 0, 5, 0, 0)), "week")
+
+
+def test_months_between_fills_gaps():
+    rows = counts(((2025, 11), "Gràcia", 0, 1, 0, 0), ((2026, 2), "Sants", 0, 1, 0, 0))
+    assert data.months_between(rows) == [
+        pd.Timestamp(2025, 11, 1),
+        pd.Timestamp(2025, 12, 1),
+        pd.Timestamp(2026, 1, 1),
+        pd.Timestamp(2026, 2, 1),
+    ]
+    assert data.months_between(rows.iloc[:0]) == []
+
+
+FILTER_ROWS = counts(
+    ((2025, 1), "Gràcia", 0, 1, 0, 0),
+    ((2025, 2), "Sants", 1, 2, 0, 0),
+    ((2025, 3), "Gràcia", 1, 3, 0, 0),
+    ((2025, 4), "Eixample", 2, 4, 0, 0),
+)
+
+
+def test_filter_counts_by_months_inclusive():
+    rows = data.filter_counts(
+        FILTER_ROWS, start=pd.Timestamp(2025, 2, 1), end=pd.Timestamp(2025, 3, 1)
+    )
+    assert rows["review_count"].tolist() == [2, 3]
+
+
+def test_filter_counts_combines_selections_and_ignores_empty_ones():
+    rows = data.filter_counts(
+        FILTER_ROWS,
+        selections={"district": ["Gràcia", "Sants"], "topic_id": [1], "language": []},
+    )
+    assert rows["review_count"].tolist() == [2, 3]
+
+
+def test_filter_counts_without_filters_keeps_everything():
+    assert data.filter_counts(FILTER_ROWS).equals(FILTER_ROWS)
+
+
+def test_filter_counts_rejects_unknown_column():
+    with pytest.raises(ValueError):
+        data.filter_counts(FILTER_ROWS, selections={"review_id": ["x"]})
 
 
 def test_complaint_ranking_excludes_outliers_and_small_topics():

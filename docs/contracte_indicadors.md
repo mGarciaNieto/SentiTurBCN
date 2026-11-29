@@ -205,3 +205,18 @@ distingeixen amb els tres tipus de daltonisme habituals, sobre fons clar i fosc.
 Cada barra mostra en passar-hi el ratolí el nombre de ressenyes, el percentatge,
 la satisfacció i el total del grup, i les taules de cada pestanya conserven els
 valors exactes.
+
+## Filtres i evolució temporal (T20)
+
+A sobre de les pestanyes hi ha els filtres, que s'apliquen a totes: període
+(de mes a mes), districte, tipus d'establiment, subtipus i tema. Si l'execució
+té més d'un idioma, també apareix un filtre d'idioma. Un filtre buit no filtra
+res, i el botó «Esborra els filtres» els torna tots a l'estat inicial. Quan hi
+ha algun filtre actiu, el quadre indica quantes ressenyes es mostren del total.
+La funció `filter_counts` de [dashboard_data.py](../src/sentiturbcn/dashboard_data.py)
+aplica els filtres sobre els recomptes, abans de calcular cap indicador.
+
+La pestanya Evolució permet agrupar per mes, trimestre o any (`by_period`).
+Com que no es mostra cap valor calculat sobre menys de 5 ressenyes, amb una
+mostra petita molts mesos queden buits; el quadre indica quants períodes
+s'amaguen, i agrupar per trimestre o any els recupera.

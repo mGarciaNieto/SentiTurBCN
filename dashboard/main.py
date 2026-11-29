@@ -1,3 +1,4 @@
+import dataclasses
 import logging
 
 import pandas as pd
@@ -48,6 +49,8 @@ NUMBER_FORMATS = {
     "% positives": st.column_config.NumberColumn(format="%.0f %%"),
     "% negatives": st.column_config.NumberColumn(format="%.0f %%"),
     "Mes": st.column_config.DateColumn(format="MM/YYYY"),
+    "Trimestre": st.column_config.DateColumn(format="[T]Q YYYY"),
+    "Any": st.column_config.DateColumn(format="YYYY"),
 }
 RATE_COLUMNS = {
     "review_count": "Ressenyes",
@@ -93,13 +96,28 @@ def summary_view(run: data.RunData) -> None:
 
 
 def evolution_view(run: data.RunData) -> None:
-    months = data.monthly(run.counts)
+    period = st.radio(
+        "Agrupa per",
+        list(data.PERIODS),
+        format_func=data.PERIODS.get,
+        horizontal=True,
+        key="evolution_period",
+    )
+    name = data.PERIODS[period]
+    periods = data.by_period(run.counts, period)
     st.subheader("Evolució de la satisfacció")
-    chart(charts.satisfaction_line(months))
-    st.subheader("Ressenyes per mes i sentiment")
-    chart(charts.monthly_volume(data.sentiment_shares(months, ["period_month"])))
-    with st.expander("Dades mensuals"):
-        table(display(months, {"period_month": "Mes", **RATE_COLUMNS}))
+    hidden = int(periods["satisfaction"].isna().sum())
+    if hidden:
+        st.caption(
+            f"No es mostren {hidden} períodes amb menys de {data.MIN_REVIEWS} "
+            "ressenyes. Agrupar per trimestre o any en recupera."
+        )
+    chart(charts.satisfaction_line(periods, period))
+    st.subheader(f"Ressenyes per {name.lower()} i sentiment")
+    shares = data.sentiment_shares(periods, ["period_start"])
+    chart(charts.period_volume(shares, period))
+    with st.expander("Dades per període"):
+        table(display(periods, {"period_start": name, **RATE_COLUMNS}))
 
 
 def topic_chart(run: data.RunData, sentiment: str, title: str, empty: str) -> None:
@@ -165,6 +183,69 @@ def zones_view(run: data.RunData) -> None:
         group_view(run, "establishment_subtype", "Per subtipus", "Subtipus")
 
 
+FILTER_PREFIX = "filter_"
+
+
+def clear_filters() -> None:
+    for key in [k for k in st.session_state if str(k).startswith(FILTER_PREFIX)]:
+        del st.session_state[key]
+
+
+def choose(column: str, label: str, run: data.RunData, names: dict) -> list:
+    options = sorted(
+        run.counts[column].dropna().unique(), key=lambda v: str(names.get(v, v))
+    )
+    return st.multiselect(
+        label,
+        options,
+        format_func=lambda value: names.get(value, value),
+        placeholder="Tots",
+        # La clau inclou l'execució: una càrrega nova comença sense filtres.
+        key=f"{FILTER_PREFIX}{column}_{run.run['run_id']}",
+    )
+
+
+def filters(run: data.RunData) -> data.RunData:
+    """Mostra els filtres i retorna l'execució amb els recomptes filtrats."""
+    months = data.months_between(run.counts)
+    start, end = months[0], months[-1]
+    period, reset = st.columns([5, 1], vertical_alignment="bottom")
+    if len(months) > 1:
+        start, end = period.select_slider(
+            "Període",
+            options=months,
+            value=(start, end),
+            format_func=lambda month: f"{month:%m/%Y}",
+            key=f"{FILTER_PREFIX}period_{run.run['run_id']}",
+        )
+    reset.button("Esborra els filtres", on_click=clear_filters, width="stretch")
+
+    topics = dict(zip(run.topics["topic_id"], run.topics["label"], strict=True))
+    choices = {
+        "district": ("Districte", {"unknown": data.DISTRICT_UNKNOWN_LABEL}),
+        "establishment_type": ("Tipus d'establiment", data.ESTABLISHMENT_LABELS),
+        "establishment_subtype": ("Subtipus", data.SUBTYPE_LABELS),
+        "topic_id": ("Tema", topics),
+    }
+    if run.counts["language"].nunique() > 1:
+        choices["language"] = ("Idioma", data.LANGUAGE_LABELS)
+    selections = {}
+    for column, place in zip(choices, st.columns(len(choices)), strict=True):
+        label, names = choices[column]
+        with place:
+            selections[column] = choose(column, label, run, names)
+
+    counts = data.filter_counts(run.counts, start=start, end=end, selections=selections)
+    total = int(run.counts["review_count"].sum())
+    shown = int(counts["review_count"].sum())
+    if shown != total:
+        st.caption(
+            f"Amb els filtres actuals es mostren {shown:,} de {total:,} "
+            "ressenyes.".replace(",", ".")
+        )
+    return dataclasses.replace(run, counts=counts)
+
+
 def run_caption(run: data.RunData) -> str:
     sources = ", ".join(
         f"{row.data_source} ({row.source_capture_date:%d/%m/%Y})"
@@ -203,17 +284,21 @@ if run.is_synthetic:
     st.warning("Dades artificials: aquesta execució no correspon a ressenyes reals.")
 st.caption(run_caption(run))
 
-summary, evolution, topics, zones = st.tabs(
-    ["Resum", "Evolució", "Temes", "Zones i establiments"]
-)
-with summary:
-    summary_view(run)
-with evolution:
-    evolution_view(run)
-with topics:
-    topics_view(run)
-with zones:
-    zones_view(run)
+filtered = filters(run)
+if filtered.counts.empty:
+    st.info("Cap ressenya compleix els filtres triats.")
+else:
+    summary, evolution, topics, zones = st.tabs(
+        ["Resum", "Evolució", "Temes", "Zones i establiments"]
+    )
+    with summary:
+        summary_view(filtered)
+    with evolution:
+        evolution_view(filtered)
+    with topics:
+        topics_view(filtered)
+    with zones:
+        zones_view(filtered)
 
 st.divider()
 st.caption(
