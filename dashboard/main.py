@@ -3,6 +3,7 @@ import logging
 import pandas as pd
 import streamlit as st
 
+from sentiturbcn import dashboard_charts as charts
 from sentiturbcn import dashboard_data as data
 from sentiturbcn.indicators_db import connect
 
@@ -56,6 +57,10 @@ RATE_COLUMNS = {
 }
 
 
+def chart(figure) -> None:
+    st.altair_chart(figure, width="stretch")
+
+
 def table(frame: pd.DataFrame) -> None:
     st.dataframe(
         frame,
@@ -84,64 +89,52 @@ def summary_view(run: data.RunData) -> None:
     )
 
     st.subheader("Distribució del sentiment")
-    shares = pd.DataFrame(
-        {
-            "Sentiment": ["Positiu", "Neutre", "Negatiu"],
-            "Ressenyes": [
-                total["positive_count"],
-                total["neutral_count"],
-                total["negative_count"],
-            ],
-        }
-    )
-    st.bar_chart(shares, x="Sentiment", y="Ressenyes", horizontal=True)
+    chart(charts.sentiment_split(data.sentiment_shares(data.summarize(run.counts), [])))
 
 
 def evolution_view(run: data.RunData) -> None:
     months = data.monthly(run.counts)
     st.subheader("Evolució de la satisfacció")
-    st.line_chart(
-        months.rename(columns={"period_month": "Mes", "satisfaction": "Satisfacció"}),
-        x="Mes",
-        y="Satisfacció",
-    )
-    st.subheader("Ressenyes per mes")
-    st.bar_chart(
-        months.rename(columns={"period_month": "Mes", "review_count": "Ressenyes"}),
-        x="Mes",
-        y="Ressenyes",
-    )
+    chart(charts.satisfaction_line(months))
+    st.subheader("Ressenyes per mes i sentiment")
+    chart(charts.monthly_volume(data.sentiment_shares(months, ["period_month"])))
     with st.expander("Dades mensuals"):
         table(display(months, {"period_month": "Mes", **RATE_COLUMNS}))
 
 
-def topic_chart(ranking: pd.DataFrame, column: str, title: str, empty: str) -> None:
+def topic_chart(run: data.RunData, sentiment: str, title: str, empty: str) -> None:
     st.subheader(title)
+    ranking = data.topic_ranking(run.counts, run.topics, sentiment)
     if ranking.empty:
         st.info(empty)
         return
-    chart = ranking.rename(columns={"label": "Tema", column: "Ressenyes"})
-    st.bar_chart(chart, x="Tema", y="Ressenyes", horizontal=True, sort="-Ressenyes")
+    chart(charts.topic_ranking(ranking, sentiment))
 
 
 def topics_view(run: data.RunData) -> None:
     left, right = st.columns(2)
     with left:
         topic_chart(
-            data.topic_ranking(run.counts, run.topics, "negative"),
-            "negative_count",
+            run,
+            "negative",
             "Motius de queixa",
             "No hi ha cap tema amb prou ressenyes negatives.",
         )
     with right:
         topic_chart(
-            data.topic_ranking(run.counts, run.topics, "positive"),
-            "positive_count",
+            run,
+            "positive",
             "Aspectes valorats",
             "No hi ha cap tema amb prou ressenyes positives.",
         )
-    st.subheader("Detall per tema")
     topics = data.topic_summary(run.counts, run.topics)
+    st.subheader("Sentiment per tema")
+    shares = data.sentiment_shares(topics, ["label"])
+    if shares.empty:
+        st.info("No hi ha cap tema amb prou ressenyes.")
+    else:
+        chart(charts.sentiment_by_group(shares, "label", "Tema"))
+    st.subheader("Detall per tema")
     topics["keywords"] = topics["keywords"].map(
         lambda words: ", ".join(words) if isinstance(words, list) else ""
     )
@@ -157,14 +150,14 @@ def group_view(run: data.RunData, column: str, title: str, label: str) -> None:
     st.subheader(title)
     groups = data.with_labels(data.summarize(run.counts, [column]))
     groups = groups.sort_values("satisfaction", ascending=False, na_position="last")
-    chart = groups.dropna(subset=["satisfaction"])
-    chart = chart.rename(columns={column: label, "satisfaction": "Satisfacció"})
-    st.bar_chart(chart, x=label, y="Satisfacció", horizontal=True, sort="-Satisfacció")
+    shares = data.sentiment_shares(groups, [column])
+    if not shares.empty:
+        chart(charts.sentiment_by_group(shares, column, label))
     table(display(groups, {column: label, **RATE_COLUMNS}))
 
 
 def zones_view(run: data.RunData) -> None:
-    group_view(run, "district", "Satisfacció per districte", "Districte")
+    group_view(run, "district", "Sentiment per districte", "Districte")
     left, right = st.columns(2)
     with left:
         group_view(run, "establishment_type", "Per tipus d'establiment", "Tipus")

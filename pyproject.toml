@@ -19,10 +19,13 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = [
+    # Per provar els gràfics del quadre de comandament sense instal·lar Streamlit.
+    "altair>=5,<6",
     "pytest>=8,<10",
     "ruff>=0.9,<1",
 ]
 dashboard = [
+    "altair>=5,<6",
     "psycopg[binary]>=3.2,<4",
     "streamlit>=1.50,<2",
 ]

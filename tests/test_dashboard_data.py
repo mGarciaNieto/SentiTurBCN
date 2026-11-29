@@ -194,3 +194,32 @@ def test_load_run_reads_only_that_run():
 
 def test_load_run_that_does_not_exist():
     assert data.load_run(FakeConnection({"run": None}), 99) is None
+
+
+def test_sentiment_shares_one_row_per_group_and_sentiment():
+    groups = data.summarize(
+        counts(((2025, 7), "Gràcia", 0, 6, 2, 2), ((2025, 7), "Sants", 0, 1, 0, 1)),
+        ["district"],
+    )
+    shares = data.sentiment_shares(groups, ["district"])
+    # Sants té menys de MIN_REVIEWS ressenyes i no apareix.
+    assert set(shares["district"]) == {"Gràcia"}
+    assert shares["sentiment"].tolist() == ["negative", "neutral", "positive"]
+    assert shares["sentiment_label"].tolist() == ["Negatiu", "Neutre", "Positiu"]
+    assert shares["sentiment_count"].tolist() == [2, 2, 6]
+    assert shares["share"].tolist() == pytest.approx([0.2, 0.2, 0.6])
+    assert (shares["review_count"] == 10).all()
+    assert shares["satisfaction"].tolist() == pytest.approx([0.4] * 3)
+
+
+def test_sentiment_shares_of_the_total():
+    shares = data.sentiment_shares(
+        data.summarize(counts(((2025, 7), "Gràcia", 0, 6, 2, 2))), []
+    )
+    assert shares["share"].sum() == pytest.approx(1.0)
+    assert shares["sentiment_order"].tolist() == [0, 1, 2]
+
+
+def test_sentiment_shares_empty_when_no_group_has_enough_reviews():
+    groups = data.summarize(counts(((2025, 7), "Gràcia", 0, 1, 0, 1)), ["district"])
+    assert data.sentiment_shares(groups, ["district"]).empty

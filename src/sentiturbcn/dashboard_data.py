@@ -28,6 +28,9 @@ SUBTYPE_LABELS = {
     "unknown": "Desconegut",
 }
 LANGUAGE_LABELS = {"en": "Anglès", "es": "Castellà", "ca": "Català"}
+# Ordre de lectura als gràfics: d'esquerra (negatiu) a dreta (positiu).
+SENTIMENT_ORDER = ("negative", "neutral", "positive")
+SENTIMENT_LABELS = {"negative": "Negatiu", "neutral": "Neutre", "positive": "Positiu"}
 DISTRICT_UNKNOWN_LABEL = "Desconegut"
 
 
@@ -182,6 +185,25 @@ def outlier_share(counts: pd.DataFrame) -> float | None:
 def monthly(counts: pd.DataFrame) -> pd.DataFrame:
     """Indicadors per mes, ordenats cronològicament."""
     return summarize(counts, ["period_month"]).sort_values("period_month")
+
+
+def sentiment_shares(table: pd.DataFrame, by: list[str]) -> pd.DataFrame:
+    """Passa una taula de ``summarize`` a una fila per grup i sentiment.
+
+    Omet els grups amb menys de MIN_REVIEWS ressenyes. Conserva el total i la
+    satisfacció del grup per poder-los mostrar al detall de cada barra.
+    """
+    table = table.dropna(subset=["satisfaction"])
+    parts = []
+    for order, sentiment in enumerate(SENTIMENT_ORDER):
+        part = table[[*by, "review_count", "satisfaction"]].copy()
+        part["sentiment"] = sentiment
+        part["sentiment_label"] = SENTIMENT_LABELS[sentiment]
+        part["sentiment_order"] = order
+        part["sentiment_count"] = table[f"{sentiment}_count"]
+        part["share"] = table[f"{sentiment}_share"]
+        parts.append(part)
+    return pd.concat(parts, ignore_index=True)
 
 
 def with_labels(table: pd.DataFrame) -> pd.DataFrame:
