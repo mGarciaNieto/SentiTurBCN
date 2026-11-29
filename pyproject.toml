@@ -31,7 +31,11 @@ postgres = [
 ]
 nlp = [
     "bertopic>=0.16,<1",
+    "protobuf>=7.36.1,<8",
     "sentence-transformers>=3,<6",
+    "sentencepiece>=0.2,<0.3",
+    "torch>=2.6,<3",
+    "transformers>=4.46,<5",
 ]
 
 [tool.setuptools.packages.find]
