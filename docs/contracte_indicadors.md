@@ -121,6 +121,15 @@ agrupació. El quadre de comandament calcula els indicadors a partir de les sume
 Per evitar conclusions basades en molt poques ressenyes, el quadre de
 comandament no mostra cap valor calculat sobre menys de 5 ressenyes.
 
+## Integració dels resultats per ressenya (T16)
+
+He definit [la unió de T16](../src/sentiturbcn/integration.py) a partir de
+Silver, les prediccions de T10 (`review_id`, `sentiment`) i les assignacions de
+T13 (`review_id`, `topic_id`). Les dues entrades de resultats han de contenir els
+mateixos identificadors únics que Silver, encara que arribin en ordres diferents.
+Conservo l'ordre de Silver al Parquet Gold i els valors `-1` assignats a les
+ressenyes sense tema. El fitxer Gold conté els tres camps que consumeix l'agregació.
+
 ## Agregació
 
 El mòdul [indicators.py](../src/sentiturbcn/indicators.py) genera les files de
