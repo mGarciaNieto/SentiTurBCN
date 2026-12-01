@@ -192,3 +192,40 @@ docker compose --profile postgres down -v
 He comprovat aquests comandaments amb PostgreSQL 16: les 5.000 ressenyes
 artificials generen 3.518 files de `review_counts` que sumen 5.000, i una
 càrrega amb un idioma no admès es rebutja sense deixar cap execució a mitges.
+
+## Gràfics del quadre de comandament (T19)
+
+El mòdul [dashboard_charts.py](../src/sentiturbcn/dashboard_charts.py) genera
+els gràfics amb Altair a partir de les taules de
+[dashboard_data.py](../src/sentiturbcn/dashboard_data.py). La funció
+`sentiment_shares` passa els recomptes a una fila per grup i sentiment, i omet
+els grups amb menys de 5 ressenyes.
+
+| Pestanya | Gràfic |
+| --- | --- |
+| Resum | Barra única amb el repartiment del sentiment i el percentatge de cada tram |
+| Evolució | Línia de satisfacció mensual sobre l'escala de −1 a +1 amb la línia del 0, i ressenyes per mes apilades per sentiment |
+| Temes | Motius de queixa (vermell) i aspectes valorats (blau), i repartiment del sentiment per tema |
+| Zones i establiments | Repartiment del sentiment per districte, tipus i subtipus, de més a menys satisfacció |
+
+Els colors són els mateixos a tots els gràfics: vermell per al negatiu, gris per
+al neutre i blau per al positiu. He comprovat que el vermell i el blau es
+distingeixen amb els tres tipus de daltonisme habituals, sobre fons clar i fosc.
+Cada barra mostra en passar-hi el ratolí el nombre de ressenyes, el percentatge,
+la satisfacció i el total del grup, i les taules de cada pestanya conserven els
+valors exactes.
+
+## Filtres i evolució temporal (T20)
+
+A sobre de les pestanyes hi ha els filtres, que s'apliquen a totes: període
+(de mes a mes), districte, tipus d'establiment, subtipus i tema. Si l'execució
+té més d'un idioma, també apareix un filtre d'idioma. Un filtre buit no filtra
+res, i el botó «Esborra els filtres» els torna tots a l'estat inicial. Quan hi
+ha algun filtre actiu, el quadre indica quantes ressenyes es mostren del total.
+La funció `filter_counts` de [dashboard_data.py](../src/sentiturbcn/dashboard_data.py)
+aplica els filtres sobre els recomptes, abans de calcular cap indicador.
+
+La pestanya Evolució permet agrupar per mes, trimestre o any (`by_period`).
+Com que no es mostra cap valor calculat sobre menys de 5 ressenyes, amb una
+mostra petita molts mesos queden buits; el quadre indica quants períodes
+s'amaguen, i agrupar per trimestre o any els recupera.
