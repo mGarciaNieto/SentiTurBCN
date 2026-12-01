@@ -23,6 +23,12 @@ La integració del model de sentiments (T10) disposa d'un comandament al servei
 NLP per llegir silver i escriure prediccions Delta o Parquet amb `review_id`.
 Vegeu [les instruccions de T10](docs/sentiments.md). L'avaluació amb etiquetes
 manuals correspon a T11.
+T11 disposa de preparació d'una mostra per a anotació humana i càlcul de
+mètriques contra les prediccions de T10. La primera avaluació de 200 ressenyes
+obté F1 macro 0,4825; una revisió exploratòria del criteri d'anotació obté
+0,5383 i recall negatiu 0,6667. El criteri de F1 encara no s'assoleix i es
+conserven les dues avaluacions. Vegeu [els resultats de T11](docs/avaluacio_sentiments.md).
+
 He implementat el mostreig reproduïble amb llavor 42 i l'he comprovat amb
 dades artificials; l'aplicació sobre les ressenyes reals continua pendent.
 
