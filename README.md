@@ -12,11 +12,16 @@ d'Inside Airbnb. He exclòs 199.649 files amb identificadors de ressenya associa
 a diversos allotjaments i he preparat una base local de 927.599 ressenyes amb
 les metadades dels allotjaments. El paquet inclou la descàrrega, l'auditoria i
 la preparació de la base, amb proves automatitzades sobre dades artificials.
-He aplicat la detecció d'idioma de T08 en l'ordre del mostreig i he seleccionat
-1.000 ressenyes en anglès amb llavor 42. He emmascarat les dades personals
-detectades i he donat per bona la revisió manual de 100 textos. He comprovat
-que el Parquet local compleix el contracte silver i que
-[la preparació de textos de T09](docs/preparacio_textos.md) el pot llegir.
+He aplicat la [detecció d'idioma de T08](docs/deteccio_idioma.md) en l'ordre
+del mostreig i he seleccionat 1.000 ressenyes en anglès amb llavor 42. He
+emmascarat les dades personals detectades i he donat per bona la revisió
+manual de 100 textos. El Parquet local compleix el contracte Silver.
+
+La [preparació de textos de T09](docs/preparacio_textos.md) i el
+[model de sentiments de T10](docs/sentiments.md) ja s'han executat sobre
+la mostra Silver v1. L'Arnau ha verificat que totes dues sortides conserven
+els mateixos 1.000 `review_id` de la mostra. T10 admet sortides Delta o
+Parquet. L'avaluació del model amb etiquetes manuals correspon a T11.
 
 He superat la prova d'emmagatzematge de T7 a Databricks amb dades artificials:
 volum, taules Delta bronze i silver, i exportació Parquet. He recuperat tres

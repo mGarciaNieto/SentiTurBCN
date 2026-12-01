@@ -4,6 +4,7 @@ Només llegeix l'esquema ``indicators`` de PostgreSQL. Els càlculs segueixen
 docs/contracte_indicadors.md i no depenen de Streamlit, per poder-los provar.
 """
 
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 
 import pandas as pd
@@ -28,7 +29,20 @@ SUBTYPE_LABELS = {
     "unknown": "Desconegut",
 }
 LANGUAGE_LABELS = {"en": "Anglès", "es": "Castellà", "ca": "Català"}
+# Ordre de lectura als gràfics: d'esquerra (negatiu) a dreta (positiu).
+SENTIMENT_ORDER = ("negative", "neutral", "positive")
+SENTIMENT_LABELS = {"negative": "Negatiu", "neutral": "Neutre", "positive": "Positiu"}
 DISTRICT_UNKNOWN_LABEL = "Desconegut"
+# Agregacions temporals: etiqueta i freqüència de pandas.
+PERIODS = {"month": "Mes", "quarter": "Trimestre", "year": "Any"}
+PERIOD_FREQUENCIES = {"month": "M", "quarter": "Q", "year": "Y"}
+FILTER_COLUMNS = (
+    "district",
+    "establishment_type",
+    "establishment_subtype",
+    "topic_id",
+    "language",
+)
 
 
 @dataclass(frozen=True)
@@ -179,9 +193,71 @@ def outlier_share(counts: pd.DataFrame) -> float | None:
     return float(outliers) / total
 
 
-def monthly(counts: pd.DataFrame) -> pd.DataFrame:
-    """Indicadors per mes, ordenats cronològicament."""
-    return summarize(counts, ["period_month"]).sort_values("period_month")
+def by_period(counts: pd.DataFrame, period: str = "month") -> pd.DataFrame:
+    """Indicadors per mes, trimestre o any, ordenats cronològicament.
+
+    ``period_start`` és el primer dia de cada període.
+    """
+    if period not in PERIODS:
+        raise ValueError(f"Període no vàlid: {period}.")
+    starts = (
+        counts["period_month"].dt.to_period(PERIOD_FREQUENCIES[period]).dt.start_time
+    )
+    table = summarize(counts.assign(period_start=starts), ["period_start"])
+    return table.sort_values("period_start", ignore_index=True)
+
+
+def months_between(counts: pd.DataFrame) -> list[pd.Timestamp]:
+    """Tots els mesos entre el primer i l'últim dels recomptes, inclosos."""
+    if counts.empty:
+        return []
+    months = pd.date_range(
+        counts["period_month"].min(), counts["period_month"].max(), freq="MS"
+    )
+    return list(months)
+
+
+def filter_counts(
+    counts: pd.DataFrame,
+    *,
+    start: pd.Timestamp | None = None,
+    end: pd.Timestamp | None = None,
+    selections: Mapping[str, Collection] | None = None,
+) -> pd.DataFrame:
+    """Recomptes dels mesos ``start`` a ``end`` (inclosos) amb els valors triats.
+
+    Una selecció buida no filtra aquella columna.
+    """
+    keep = pd.Series(True, index=counts.index)
+    if start is not None:
+        keep &= counts["period_month"] >= start
+    if end is not None:
+        keep &= counts["period_month"] <= end
+    for column, values in (selections or {}).items():
+        if column not in FILTER_COLUMNS:
+            raise ValueError(f"Filtre no vàlid: {column}.")
+        if values:
+            keep &= counts[column].isin(list(values))
+    return counts[keep]
+
+
+def sentiment_shares(table: pd.DataFrame, by: list[str]) -> pd.DataFrame:
+    """Passa una taula de ``summarize`` a una fila per grup i sentiment.
+
+    Omet els grups amb menys de MIN_REVIEWS ressenyes. Conserva el total i la
+    satisfacció del grup per poder-los mostrar al detall de cada barra.
+    """
+    table = table.dropna(subset=["satisfaction"])
+    parts = []
+    for order, sentiment in enumerate(SENTIMENT_ORDER):
+        part = table[[*by, "review_count", "satisfaction"]].copy()
+        part["sentiment"] = sentiment
+        part["sentiment_label"] = SENTIMENT_LABELS[sentiment]
+        part["sentiment_order"] = order
+        part["sentiment_count"] = table[f"{sentiment}_count"]
+        part["share"] = table[f"{sentiment}_share"]
+        parts.append(part)
+    return pd.concat(parts, ignore_index=True)
 
 
 def with_labels(table: pd.DataFrame) -> pd.DataFrame:
