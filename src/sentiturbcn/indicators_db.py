@@ -1,13 +1,27 @@
-"""Càrrega dels indicadors agregats a PostgreSQL en una sola transacció."""
+"""Càrrega dels indicadors agregats a PostgreSQL en una sola transacció.
 
+Com a comandament, llegeix silver, gold (resultats per ressenya) i els temes
+etiquetats (T14), en fa l'agregació i la carrega com una execució nova.
+"""
+
+import argparse
+import json
 import os
 from collections import Counter
 from collections.abc import Mapping
 from datetime import date
+from pathlib import Path
 
 import pyarrow as pa
 
-from sentiturbcn.indicators import OUTLIER_TOPIC, REVIEW_COUNTS_SCHEMA
+from sentiturbcn.indicators import (
+    ESTABLISHMENT_MAPPING,
+    OUTLIER_TOPIC,
+    RESULT_COLUMNS,
+    REVIEW_COUNTS_SCHEMA,
+    SILVER_COLUMNS,
+    aggregate_review_counts,
+)
 
 TOPIC_COLUMNS = ("topic_id", "label", "keywords")
 ENV_KEYS = {
@@ -134,3 +148,75 @@ def load_run(
             [(run_id, *row) for row in run["review_counts"]],
         )
     return run_id
+
+
+def aggregate_files(
+    silver: Path, gold: Path, topics: Path, *, data_source: str
+) -> tuple[pa.Table, pa.Table]:
+    """Llegeix les taules (Delta o Parquet) i retorna recomptes i temes."""
+    # Importat aquí: topics depèn de numpy i deltalake, no del client PostgreSQL.
+    from sentiturbcn.topics import read_columns
+
+    counts = aggregate_review_counts(
+        read_columns(silver, list(SILVER_COLUMNS)),
+        read_columns(gold, list(RESULT_COLUMNS)),
+        data_source=data_source,
+    )
+    return counts, read_columns(topics, list(TOPIC_COLUMNS))
+
+
+def main() -> None:
+    from deltalake.exceptions import DeltaError
+
+    from sentiturbcn.embeddings import MODEL_NAME as EMBEDDING_MODEL
+    from sentiturbcn.sentiment import MODEL_NAME as SENTIMENT_MODEL
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--silver", type=Path, required=True)
+    parser.add_argument("--gold", type=Path, required=True)
+    parser.add_argument("--topics", type=Path, required=True, help="temes de T14")
+    parser.add_argument(
+        "--data-source", choices=sorted(ESTABLISHMENT_MAPPING), required=True
+    )
+    parser.add_argument(
+        "--capture-date", type=date.fromisoformat, help="AAAA-MM-DD de la captura"
+    )
+    parser.add_argument("--sentiment-model", default=SENTIMENT_MODEL)
+    parser.add_argument("--embedding-model", default=EMBEDDING_MODEL)
+    parser.add_argument(
+        "--dry-run", action="store_true", help="valida i agrega sense connectar"
+    )
+    args = parser.parse_args()
+    errors = (OSError, ValueError, pa.ArrowException, DeltaError)
+    if not args.dry_run:
+        import psycopg
+
+        errors += (psycopg.Error,)
+    try:
+        counts, topics = aggregate_files(
+            args.silver, args.gold, args.topics, data_source=args.data_source
+        )
+        capture_dates = {args.data_source: args.capture_date}
+        run = prepare_run(counts, topics, capture_dates=capture_dates)
+        report = {
+            "reviews": run["review_count"],
+            "review_count_rows": counts.num_rows,
+            "topics": len(run["topics"]),
+        }
+        if not args.dry_run:
+            with connect() as connection:
+                report["run_id"] = load_run(
+                    connection,
+                    counts,
+                    topics,
+                    sentiment_model=args.sentiment_model,
+                    embedding_model=args.embedding_model,
+                    capture_dates=capture_dates,
+                )
+    except errors as error:
+        parser.exit(1, f"Error: {error}\n")
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+
+
+if __name__ == "__main__":
+    main()
