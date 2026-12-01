@@ -36,3 +36,18 @@ o no elegibles i un cas de referència del mètode `sha256-v1`.
 Per a l'anonimització de T6, comprovo el tractament de correus, telèfons i noms
 amb exemples artificials, el contracte silver, el mostreig reproduïble i la
 protecció dels fitxers de sortida. La revisió de la mostra real queda pendent.
+
+Per als embeddings i els temes (T12, T13 i T14), les proves fan servir models
+simulats i vectors artificials, sense descarregar cap model. Comprovo que els
+resultats es relacionen per `review_id` i no depenen de l'ordre d'entrada, que
+les sortides Delta existents no se sobreescriuen, que els exemples del full
+d'etiquetatge són els més propers al centre de cada tema i que no s'accepten
+temes sense etiqueta, etiquetes repetides ni temes inexistents.
+
+Per als indicadors (T15), comprovo l'agregació per mes, districte, tipus
+d'establiment, idioma i tema, el rebuig de resultats incomplets i la càrrega a
+PostgreSQL en una sola transacció amb una connexió simulada. El comandament de
+càrrega es prova amb fitxers Parquet i Delta artificials, també amb
+`--dry-run`. Per al quadre de comandament (T18, T19 i T20), comprovo els
+càlculs, el mínim de 5 ressenyes, els filtres i els gràfics sense Streamlit ni
+PostgreSQL.

@@ -174,6 +174,34 @@ agrega i les carrega com una execució amb el model `synthetic`. Admet
 `--reviews`, `--seed` i `--languages en,es,ca`. Serveix per desenvolupar el
 quadre de comandament sense dades reals.
 
+### Càrrega de resultats reals
+
+El mateix mòdul es pot executar com a comandament. Llegeix silver, gold
+(`review_id`, `sentiment`, `topic_id`, generat a T16) i els temes etiquetats de
+T14, en formats Delta o Parquet, n'agrega els recomptes i els carrega com una
+execució nova:
+
+```bash
+docker compose run --rm -v ./data:/app/data:ro dashboard \
+  python -m sentiturbcn.indicators_db \
+  --silver data/silver/sample.parquet --gold data/gold/gold.parquet \
+  --topics data/gold/topic_labels \
+  --data-source inside_airbnb_bcn --capture-date 2026-09-17
+```
+
+- Fa servir el contenidor `dashboard` perquè ja té el client de PostgreSQL. El
+  directori `data/` s'hi munta només en lectura i només per a aquesta ordre; el
+  quadre de comandament continua sense accés a les dades.
+- `--dry-run` fa totes les comprovacions i l'agregació i mostra el resum sense
+  connectar a PostgreSQL.
+- Els models que es desen a `pipeline_run` són, per defecte, els de T10 i T12;
+  es poden canviar amb `--sentiment-model` i `--embedding-model`.
+- Si algun tema de gold no té etiqueta, s'atura abans de connectar.
+
+He provat el comandament amb 3.000 ressenyes artificials que han passat per
+embeddings, BERTopic i T14: s'han carregat 2.465 files de `review_counts` que
+sumen 3.000 ressenyes, amb la data de captura i els noms dels models.
+
 Si canvia l'esquema, cal recrear el volum (s'esborren les dades locals):
 
 ```bash
