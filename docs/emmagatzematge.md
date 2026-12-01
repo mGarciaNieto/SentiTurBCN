@@ -3,7 +3,7 @@
 He superat la prova d'emmagatzematge a Databricks amb tres registres artificials:
 entrada Parquet al volum, taules Delta bronze i silver, i exportació Parquet.
 Les sis comprovacions han retornat `true` i el resultat és `passed`.
-L'emmagatzematge de la mostra real continua pendent.
+També he validat la càrrega i l'exportació de la mostra real revisada.
 
 ## Contracte i comprovacions locals
 
@@ -15,8 +15,8 @@ l'idioma són cadenes de text; `review_date` és `date32` a Parquet. Els camps
 He comprovat la coincidència de columnes i tipus, els camps obligatoris,
 la unicitat de `review_id`, el recompte esperat i el valor `en` del camp `language`.
 La lectura i escriptura local conserven els registres artificials i els seus
-tipus. La validació comprova l'estructura i els valors del contracte;
-l'anonimització dels textos reals es validarà durant T6.
+tipus. La validació comprova l'estructura i els valors del contracte. He recollit
+la revisió dels textos a la [fitxa de qualitat](fitxa_qualitat.md#validació-i-lliurament).
 
 Les tretze proves de T7 utilitzen dades artificials i fitxers temporals.
 Comprovo també el rebuig de la base de T6 sense `text_clean` i `language`,
@@ -84,9 +84,21 @@ Delta de les dues taules. Aquest és el resum de la prova:
 }
 ```
 
-## Estat de la mostra real
+## Resultat de la mostra real
 
-La base `data/interim/reviews_base.parquet` continua en local i conté el text
-original. La detecció d'idioma, l'anonimització, la selecció de les 1.000 ressenyes
-i la revisió manual estan pendents. T7 continuarà oberta fins a validar
-l'emmagatzematge i la lectura de la mostra anonimitzada amb l'equip.
+He carregat el Parquet de la mostra revisada al volum gestionat
+`workspace.default.sentiturbcn_t7_real`. El notebook `02_carrega_mostra_silver`
+ha comprovat l'empremta SHA-256 del fitxer d'entrada i el contracte Silver. He
+comprovat que les dues taules són Delta gestionades i que el contingut de les
+taules i del Parquet exportat coincideix amb el de la mostra revisada.
+
+| Recurs | Ubicació |
+| --- | --- |
+| Parquet d'entrada | `/Volumes/workspace/default/sentiturbcn_t7_real/silver_sample.parquet` |
+| Taula Bronze | `workspace.default.sentiturbcn_bronze_sample_v1` |
+| Taula Silver | `workspace.default.sentiturbcn_silver_sample_v1` |
+| Parquet exportat | `/Volumes/workspace/default/sentiturbcn_t7_real/export_v1` |
+
+El resum ha retornat `status: passed`, amb 1.000 files, 1.000 identificadors
+de ressenya únics i 1.000 files etiquetades en anglès. Queda pendent comprovar
+que l'Arnau i en Kevin hi poden accedir amb els seus comptes.

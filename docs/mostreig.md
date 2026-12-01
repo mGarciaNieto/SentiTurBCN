@@ -1,15 +1,15 @@
 # Mostreig reproduïble — T6
 
 He implementat el mostreig a [sampling.py](../src/sentiturbcn/sampling.py) i
-l'he validat amb dades artificials. La mida inicial és de 1.000 ressenyes i
-la llavor és 42. La selecció sobre les dades reals continua pendent.
+l'he aplicat a les dades reals després de validar-lo amb dades artificials.
+He seleccionat 1.000 ressenyes amb llavor 42.
 
 ## Entrada i resultat
 
 El selector de ressenyes rep una taula amb `review_id` i `language`.
 Els identificadors han de ser cadenes de text no buides, sense espais als
 extrems i úniques. Totes les files han d'estar etiquetades amb `language = en`.
-La detecció d'idioma es farà abans de la selecció.
+Aplico la detecció d'idioma abans d'admetre una ressenya a la mostra.
 
 He separat la selecció dels identificadors de la preparació dels textos.
 El resultat conserva tots els camps i valors de les files seleccionades,
@@ -52,11 +52,19 @@ la mostra encara que es mantingui la llavor.
 
 Les setze proves de [test_sampling.py](../tests/test_sampling.py) inclouen
 un cas de referència per detectar canvis involuntaris en la selecció de
-`sha256-v1`. Les 46 proves del projecte estan superades en local.
+`sha256-v1`.
 
 ## Estat de la mostra real
 
-Encara no he seleccionat ni desat cap mostra real amb aquest mètode.
-La base local continua pendent de la detecció d'idioma d'Arnau. Després de
-seleccionar les 1.000 ressenyes elegibles, quedaran l'anonimització i la
-revisió manual abans de carregar-les a Databricks.
+He ordenat els 927.599 identificadors de la base local per prioritat amb
+`sha256-v1` i llavor 42. Amb T8 (`langdetect` 1.0.9 i llavor 42), he etiquetat
+les primeres 1.792 files i n'he obtingut 1.048 en anglès. He seleccionat les
+primeres 1.000 en anglès i les he ordenat per `review_id` al fitxer de sortida.
+Les files restants tenen menys prioritat, així que etiquetar tota la base
+donaria la mateixa mostra. Només he comptat els idiomes de les files
+etiquetades.
+
+He donat per bona la revisió local de 100 textos de la mostra tractada,
+seleccionats amb llavor 43. Conservo el Parquet revisat en local a
+`data/interim/silver_sample.parquet`. He comprovat la càrrega a Databricks
+al [registre de T7](emmagatzematge.md#resultat-de-la-mostra-real).

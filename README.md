@@ -6,36 +6,35 @@ Anàlisi de sentiments de ressenyes d'allotjaments de Barcelona. El projecte
 prepararà una base de dades comuna per avaluar models de sentiments, construir
 indicadors i desenvolupar un quadre de comandament.
 
-**Estat: originals auditats (T5) i base local preparada (T6 parcial).** He superat
+**Estat: originals auditats (T5) i mostra Silver revisada en local (T6).** He superat
 la prova Delta amb tres registres artificials i he auditat els dos fitxers
 d'Inside Airbnb. He exclòs 199.649 files amb identificadors de ressenya associats
 a diversos allotjaments i he preparat una base local de 927.599 ressenyes amb
 les metadades dels allotjaments. El paquet inclou la descàrrega, l'auditoria i
 la preparació de la base, amb proves automatitzades sobre dades artificials.
-La detecció d'idioma està implementada en local (T08), amb proves artificials;
-la seva execució sobre dades reals, l'anonimització i la mostra de 1.000 ressenyes
-estan pendents. Vegeu [les instruccions de T08](docs/deteccio_idioma.md).
-La preparació de textos per a NLP (T09) disposa d'un comandament local sobre
-el contracte silver, amb proves artificials. S'ha executat una prova local amb
-1.000 ressenyes reals i anonimització provisional; la revisió manual de privacitat
-continua pendent. Vegeu [les instruccions de T09](docs/preparacio_textos.md).
-La integració del model de sentiments (T10) disposa d'un comandament al servei
-NLP per llegir silver i escriure prediccions Delta o Parquet amb `review_id`.
-Vegeu [les instruccions de T10](docs/sentiments.md). L'avaluació amb etiquetes
-manuals correspon a T11.
+He aplicat la [detecció d'idioma de T08](docs/deteccio_idioma.md) en l'ordre
+del mostreig i he seleccionat 1.000 ressenyes en anglès amb llavor 42. He
+emmascarat les dades personals detectades i he donat per bona la revisió
+manual de 100 textos. El Parquet local compleix el contracte Silver.
+
+La [preparació de textos de T09](docs/preparacio_textos.md) i el
+[model de sentiments de T10](docs/sentiments.md) ja s'han executat sobre
+la mostra Silver v1. L'Arnau ha verificat que totes dues sortides conserven
+els mateixos 1.000 `review_id` de la mostra. T10 admet sortides Delta o
+Parquet. L'avaluació del model amb etiquetes manuals correspon a T11.
+
 T11 disposa de preparació d'una mostra per a anotació humana i càlcul de
 mètriques contra les prediccions de T10. La primera avaluació de 200 ressenyes
 obté F1 macro 0,4825; una revisió exploratòria del criteri d'anotació obté
 0,5383 i recall negatiu 0,6667. El criteri de F1 encara no s'assoleix i es
 conserven les dues avaluacions. Vegeu [els resultats de T11](docs/avaluacio_sentiments.md).
 
-He implementat el mostreig reproduïble amb llavor 42 i l'he comprovat amb
-dades artificials; l'aplicació sobre les ressenyes reals continua pendent.
-
 He superat la prova d'emmagatzematge de T7 a Databricks amb dades artificials:
 volum, taules Delta bronze i silver, i exportació Parquet. He recuperat tres
 registres per etapa i les sis comprovacions han retornat `true`.
-L'emmagatzematge de la mostra real continua pendent de T6.
+També he carregat la mostra real revisada i he comprovat que les taules Delta
+i el Parquet exportat contenen les mateixes 1.000 files. Queda pendent l'accés
+de l'equip. Vegeu el [resultat de T7](docs/emmagatzematge.md#resultat-de-la-mostra-real).
 
 ## Abast de la primera fita
 
@@ -79,9 +78,10 @@ La preparació prevista seguirà aquests passos:
    retornant-les ordenades per identificador. Repetir el procés amb les mateixes
    candidates haurà de produir els mateixos identificadors encara que canviï
    l'ordre d'entrada.
-6. Aplicar l'anonimització d'Arnau a la mostra, comprovar l'eliminació de correus
-   i telèfons amb exemples artificials i revisar manualment 100 textos per
-   detectar altres dades personals abans de pujar textos reals a Databricks.
+6. Executar [el tractament de T6](src/sentiturbcn/anonymization.py) sobre la
+   mostra per emmascarar correus, telèfons i noms detectats, i revisar manualment
+   100 textos abans de pujar la mostra real a Databricks. Els identificadors
+   del contracte silver es conserven i permeten relacionar la mostra amb l'origen.
 7. Carregar la mostra anonimitzada en un volum de Databricks, generar les taules
    i exportar el Parquet. Documentar-ne la ubicació, la versió i la manera de llegir-lo.
 
@@ -93,8 +93,8 @@ els formats de dades previstos i la configuració privada. La
 
 ## Contracte mínim de la mostra silver
 
-Aquest és el contracte acordat per a la primera mostra; la seva generació encara
-està pendent.
+Aquest és el contracte de la primera mostra local, desada a
+`data/interim/silver_sample.parquet`.
 
 | Camp | Tipus Parquet | Contingut |
 | --- | --- | --- |
@@ -157,15 +157,15 @@ originals en local. El mòdul [preparation.py](src/sentiturbcn/preparation.py)
 prepara la base intermèdia, exclou identificadors conflictius i relaciona
 les ressenyes amb els allotjaments. Les proves de [tests](tests/README.md)
 utilitzen dades artificials i comproven la integritat, els recomptes i la unió.
-La base conserva el text original i queda pendent d'anonimitzar.
+La base conserva el text original. El tractament de T6 s'aplica a la mostra.
 El mòdul [sampling.py](src/sentiturbcn/sampling.py) selecciona les ressenyes
 etiquetades com a anglès i conserva tots els camps de les files triades.
 El [registre de mostreig](docs/mostreig.md) recull el mètode i la validació
 amb dades artificials.
 El mòdul [storage.py](src/sentiturbcn/storage.py) valida el contracte silver
 i permet escriure i llegir mostres Parquet locals. El
-[registre de T7](docs/emmagatzematge.md) recull el resultat de la prova artificial
-i les comprovacions pendents de la mostra real.
+[registre de T7](docs/emmagatzematge.md) recull les comprovacions de la prova
+artificial i de la mostra real.
 
 ### Entorn de Databricks
 
@@ -205,15 +205,15 @@ SentiTurBCN/
 
 La base intermèdia es conserva a `data/interim/reviews_base.parquet`, fora de Git.
 Conté `review_id`, `listing_id`, `review_date`, `text`, `district`, `neighbourhood`
-i `room_type`. El camp `text` encara conté el text original. La mostra silver
-anonimitzada i la càrrega de dades reals a Databricks continuen pendents.
+i `room_type`. El camp `text` encara conté el text original. He desat la mostra
+silver revisada en un Parquet separat, fora de Git, i l'he carregat a Databricks.
 
 ## Equip i responsabilitats
 
 | Integrant | Responsabilitat inicial |
 | --- | --- |
-| Manuel | Estructura del repositori, accés a Databricks, lectura de fonts, unió de dades, emmagatzematge i exportació. |
-| Arnau | Detecció de l'anglès, anonimització i avaluació del model de sentiments. |
+| Manuel | Estructura del repositori, accés a Databricks, lectura de fonts, unió de dades, anonimització (T6), emmagatzematge i exportació. |
+| Arnau | Detecció de l'anglès, preparació dels textos per a NLP i avaluació del model de sentiments. |
 | Kevin | Indicadors i disseny del quadre de comandament sobre el contracte comú; després, embeddings i temes amb la mostra real. |
 
 ## Criteris de finalització de la primera fita
@@ -228,12 +228,12 @@ anonimitzada i la càrrega de dades reals a Databricks continuen pendents.
   amb dades artificials.
 - [x] El mostreig de 1.000 ressenyes amb llavor 42 és reproduïble amb dades
   artificials, també quan canvia l'ordre d'entrada.
-- [ ] Repetir la preparació produeix els mateixos identificadors de mostra.
-- [ ] Els identificadors de la mostra són únics i els recomptes i les exclusions
+- [x] Repetir la selecció produeix els mateixos identificadors de mostra.
+- [x] Els identificadors de la mostra són únics i els recomptes i les exclusions
   entre etapes quadren.
-- [ ] Les proves eliminen els correus i telèfons dels exemples artificials,
+- [x] Les proves eliminen els correus i telèfons dels exemples artificials,
   i s'han revisat manualment 100 textos.
-- [ ] La mostra real carregada a Databricks està anonimitzada i compleix el contracte
+- [x] La mostra real revisada s'ha carregat a Databricks i compleix el contracte
   `silver`.
 - [ ] La ubicació i la versió de la mostra estan documentades, i l'Arnau i en Kevin
   poden llegir el Parquet seguint les instruccions del repositori.
