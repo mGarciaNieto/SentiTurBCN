@@ -1,8 +1,10 @@
+import dataclasses
 import logging
 
 import pandas as pd
 import streamlit as st
 
+from sentiturbcn import dashboard_charts as charts
 from sentiturbcn import dashboard_data as data
 from sentiturbcn.indicators_db import connect
 
@@ -47,6 +49,8 @@ NUMBER_FORMATS = {
     "% positives": st.column_config.NumberColumn(format="%.0f %%"),
     "% negatives": st.column_config.NumberColumn(format="%.0f %%"),
     "Mes": st.column_config.DateColumn(format="MM/YYYY"),
+    "Trimestre": st.column_config.DateColumn(format="[T]Q YYYY"),
+    "Any": st.column_config.DateColumn(format="YYYY"),
 }
 RATE_COLUMNS = {
     "review_count": "Ressenyes",
@@ -54,6 +58,10 @@ RATE_COLUMNS = {
     "positive_share": "% positives",
     "negative_share": "% negatives",
 }
+
+
+def chart(figure) -> None:
+    st.altair_chart(figure, width="stretch")
 
 
 def table(frame: pd.DataFrame) -> None:
@@ -84,64 +92,67 @@ def summary_view(run: data.RunData) -> None:
     )
 
     st.subheader("Distribució del sentiment")
-    shares = pd.DataFrame(
-        {
-            "Sentiment": ["Positiu", "Neutre", "Negatiu"],
-            "Ressenyes": [
-                total["positive_count"],
-                total["neutral_count"],
-                total["negative_count"],
-            ],
-        }
-    )
-    st.bar_chart(shares, x="Sentiment", y="Ressenyes", horizontal=True)
+    chart(charts.sentiment_split(data.sentiment_shares(data.summarize(run.counts), [])))
 
 
 def evolution_view(run: data.RunData) -> None:
-    months = data.monthly(run.counts)
+    period = st.radio(
+        "Agrupa per",
+        list(data.PERIODS),
+        format_func=data.PERIODS.get,
+        horizontal=True,
+        key="evolution_period",
+    )
+    name = data.PERIODS[period]
+    periods = data.by_period(run.counts, period)
     st.subheader("Evolució de la satisfacció")
-    st.line_chart(
-        months.rename(columns={"period_month": "Mes", "satisfaction": "Satisfacció"}),
-        x="Mes",
-        y="Satisfacció",
-    )
-    st.subheader("Ressenyes per mes")
-    st.bar_chart(
-        months.rename(columns={"period_month": "Mes", "review_count": "Ressenyes"}),
-        x="Mes",
-        y="Ressenyes",
-    )
-    with st.expander("Dades mensuals"):
-        table(display(months, {"period_month": "Mes", **RATE_COLUMNS}))
+    hidden = int(periods["satisfaction"].isna().sum())
+    if hidden:
+        st.caption(
+            f"No es mostren {hidden} períodes amb menys de {data.MIN_REVIEWS} "
+            "ressenyes. Agrupar per trimestre o any en recupera."
+        )
+    chart(charts.satisfaction_line(periods, period))
+    st.subheader(f"Ressenyes per {name.lower()} i sentiment")
+    shares = data.sentiment_shares(periods, ["period_start"])
+    chart(charts.period_volume(shares, period))
+    with st.expander("Dades per període"):
+        table(display(periods, {"period_start": name, **RATE_COLUMNS}))
 
 
-def topic_chart(ranking: pd.DataFrame, column: str, title: str, empty: str) -> None:
+def topic_chart(run: data.RunData, sentiment: str, title: str, empty: str) -> None:
     st.subheader(title)
+    ranking = data.topic_ranking(run.counts, run.topics, sentiment)
     if ranking.empty:
         st.info(empty)
         return
-    chart = ranking.rename(columns={"label": "Tema", column: "Ressenyes"})
-    st.bar_chart(chart, x="Tema", y="Ressenyes", horizontal=True, sort="-Ressenyes")
+    chart(charts.topic_ranking(ranking, sentiment))
 
 
 def topics_view(run: data.RunData) -> None:
     left, right = st.columns(2)
     with left:
         topic_chart(
-            data.topic_ranking(run.counts, run.topics, "negative"),
-            "negative_count",
+            run,
+            "negative",
             "Motius de queixa",
             "No hi ha cap tema amb prou ressenyes negatives.",
         )
     with right:
         topic_chart(
-            data.topic_ranking(run.counts, run.topics, "positive"),
-            "positive_count",
+            run,
+            "positive",
             "Aspectes valorats",
             "No hi ha cap tema amb prou ressenyes positives.",
         )
-    st.subheader("Detall per tema")
     topics = data.topic_summary(run.counts, run.topics)
+    st.subheader("Sentiment per tema")
+    shares = data.sentiment_shares(topics, ["label"])
+    if shares.empty:
+        st.info("No hi ha cap tema amb prou ressenyes.")
+    else:
+        chart(charts.sentiment_by_group(shares, "label", "Tema"))
+    st.subheader("Detall per tema")
     topics["keywords"] = topics["keywords"].map(
         lambda words: ", ".join(words) if isinstance(words, list) else ""
     )
@@ -157,19 +168,82 @@ def group_view(run: data.RunData, column: str, title: str, label: str) -> None:
     st.subheader(title)
     groups = data.with_labels(data.summarize(run.counts, [column]))
     groups = groups.sort_values("satisfaction", ascending=False, na_position="last")
-    chart = groups.dropna(subset=["satisfaction"])
-    chart = chart.rename(columns={column: label, "satisfaction": "Satisfacció"})
-    st.bar_chart(chart, x=label, y="Satisfacció", horizontal=True, sort="-Satisfacció")
+    shares = data.sentiment_shares(groups, [column])
+    if not shares.empty:
+        chart(charts.sentiment_by_group(shares, column, label))
     table(display(groups, {column: label, **RATE_COLUMNS}))
 
 
 def zones_view(run: data.RunData) -> None:
-    group_view(run, "district", "Satisfacció per districte", "Districte")
+    group_view(run, "district", "Sentiment per districte", "Districte")
     left, right = st.columns(2)
     with left:
         group_view(run, "establishment_type", "Per tipus d'establiment", "Tipus")
     with right:
         group_view(run, "establishment_subtype", "Per subtipus", "Subtipus")
+
+
+FILTER_PREFIX = "filter_"
+
+
+def clear_filters() -> None:
+    for key in [k for k in st.session_state if str(k).startswith(FILTER_PREFIX)]:
+        del st.session_state[key]
+
+
+def choose(column: str, label: str, run: data.RunData, names: dict) -> list:
+    options = sorted(
+        run.counts[column].dropna().unique(), key=lambda v: str(names.get(v, v))
+    )
+    return st.multiselect(
+        label,
+        options,
+        format_func=lambda value: names.get(value, value),
+        placeholder="Tots",
+        # La clau inclou l'execució: una càrrega nova comença sense filtres.
+        key=f"{FILTER_PREFIX}{column}_{run.run['run_id']}",
+    )
+
+
+def filters(run: data.RunData) -> data.RunData:
+    """Mostra els filtres i retorna l'execució amb els recomptes filtrats."""
+    months = data.months_between(run.counts)
+    start, end = months[0], months[-1]
+    period, reset = st.columns([5, 1], vertical_alignment="bottom")
+    if len(months) > 1:
+        start, end = period.select_slider(
+            "Període",
+            options=months,
+            value=(start, end),
+            format_func=lambda month: f"{month:%m/%Y}",
+            key=f"{FILTER_PREFIX}period_{run.run['run_id']}",
+        )
+    reset.button("Esborra els filtres", on_click=clear_filters, width="stretch")
+
+    topics = dict(zip(run.topics["topic_id"], run.topics["label"], strict=True))
+    choices = {
+        "district": ("Districte", {"unknown": data.DISTRICT_UNKNOWN_LABEL}),
+        "establishment_type": ("Tipus d'establiment", data.ESTABLISHMENT_LABELS),
+        "establishment_subtype": ("Subtipus", data.SUBTYPE_LABELS),
+        "topic_id": ("Tema", topics),
+    }
+    if run.counts["language"].nunique() > 1:
+        choices["language"] = ("Idioma", data.LANGUAGE_LABELS)
+    selections = {}
+    for column, place in zip(choices, st.columns(len(choices)), strict=True):
+        label, names = choices[column]
+        with place:
+            selections[column] = choose(column, label, run, names)
+
+    counts = data.filter_counts(run.counts, start=start, end=end, selections=selections)
+    total = int(run.counts["review_count"].sum())
+    shown = int(counts["review_count"].sum())
+    if shown != total:
+        st.caption(
+            f"Amb els filtres actuals es mostren {shown:,} de {total:,} "
+            "ressenyes.".replace(",", ".")
+        )
+    return dataclasses.replace(run, counts=counts)
 
 
 def run_caption(run: data.RunData) -> str:
@@ -210,17 +284,21 @@ if run.is_synthetic:
     st.warning("Dades artificials: aquesta execució no correspon a ressenyes reals.")
 st.caption(run_caption(run))
 
-summary, evolution, topics, zones = st.tabs(
-    ["Resum", "Evolució", "Temes", "Zones i establiments"]
-)
-with summary:
-    summary_view(run)
-with evolution:
-    evolution_view(run)
-with topics:
-    topics_view(run)
-with zones:
-    zones_view(run)
+filtered = filters(run)
+if filtered.counts.empty:
+    st.info("Cap ressenya compleix els filtres triats.")
+else:
+    summary, evolution, topics, zones = st.tabs(
+        ["Resum", "Evolució", "Temes", "Zones i establiments"]
+    )
+    with summary:
+        summary_view(filtered)
+    with evolution:
+        evolution_view(filtered)
+    with topics:
+        topics_view(filtered)
+    with zones:
+        zones_view(filtered)
 
 st.divider()
 st.caption(
