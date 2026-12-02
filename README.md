@@ -23,6 +23,12 @@ la mostra Silver v1. L'Arnau ha verificat que totes dues sortides conserven
 els mateixos 1.000 `review_id` de la mostra. T10 admet sortides Delta o
 Parquet. L'avaluació del model amb etiquetes manuals correspon a T11.
 
+T11 disposa de preparació d'una mostra per a anotació humana i càlcul de
+mètriques contra les prediccions de T10. La primera avaluació de 200 ressenyes
+obté F1 macro 0,4825; una revisió exploratòria del criteri d'anotació obté
+0,5383 i recall negatiu 0,6667. El criteri de F1 encara no s'assoleix i es
+conserven les dues avaluacions. Vegeu [els resultats de T11](docs/avaluacio_sentiments.md).
+
 He superat la prova d'emmagatzematge de T7 a Databricks amb dades artificials:
 volum, taules Delta bronze i silver, i exportació Parquet. He recuperat tres
 registres per etapa i les sis comprovacions han retornat `true`.
