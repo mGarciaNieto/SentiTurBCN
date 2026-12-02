@@ -36,3 +36,21 @@ el retorna al resum JSON.
 Si s'ha desat Gold i després ha fallat la càrrega, podeu tornar a provar la
 càrrega ometent `--gold-output`. Els recomptes es desen en una sola
 transacció a PostgreSQL.
+
+## Validació amb Silver v1
+
+T10 i T13 s'han executat a partir de la mateixa sortida de T09. Per a T10
+s'ha utilitzat el model `cardiffnlp/twitter-xlm-roberta-base-sentiment`
+amb la revisió `f2f1202b1bdeb07342385c3f807f9c07cd8f5cf8`. Els embeddings
+provenen de `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`
+amb la revisió `e8f8c211226b894fcb81acc59f3b34ba3efd5f42`.
+
+La configuració de BERTopic amb llavor 42, mida mínima de tema 6 i màxim
+de 10 grups ha produït 9 temes i 268 ressenyes sense tema (26,8 %).
+Les etiquetes del catàleg són una proposta pendent de revisió de l'equip.
+
+Gold conserva els 1.000 identificadors de Silver en el mateix ordre.
+La càrrega local ha creat 840 files d'indicadors que sumen 1.000 ressenyes.
+S'ha verificat el recompte a PostgreSQL i al quadre de comandament.
+Els fitxers de treball i els informes JSON queden a
+`data/validation/tea3/`, fora del repositori.
