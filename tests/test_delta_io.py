@@ -24,3 +24,10 @@ def test_partitioned_tables_are_rejected(tmp_path):
     write_deltalake(str(tmp_path), table, partition_by=["part"])
     with pytest.raises(ValueError, match="Partitioned"):
         delta_dataset(tmp_path)
+
+
+def test_partitioned_tables_can_use_the_native_reader(tmp_path):
+    table = pa.table({"value": [1, 2], "part": ["a", "b"]})
+    write_deltalake(str(tmp_path), table, partition_by=["part"])
+    restored = delta_dataset(tmp_path, allow_partitioned=True).to_table()
+    assert restored.select(table.column_names).sort_by("value").equals(table)

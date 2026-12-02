@@ -6,9 +6,9 @@ from pathlib import Path
 
 import pyarrow as pa
 import pyarrow.parquet as pq
-from deltalake import DeltaTable
 from deltalake.exceptions import DeltaError
 
+from sentiturbcn.delta_io import delta_dataset, is_delta
 from sentiturbcn.indicators import OUTLIER_TOPIC, SENTIMENTS
 from sentiturbcn.storage import validate_silver, write_local_parquet
 
@@ -75,9 +75,10 @@ def build_gold(
     )
 
 
-def _read_input(source: Path) -> pa.Table:
-    if (source / "_delta_log").is_dir():
-        return DeltaTable(str(source)).to_pyarrow_dataset().to_table()
+def read_local_table(source: Path) -> pa.Table:
+    """Llegeix un fitxer Parquet o una taula Delta local."""
+    if is_delta(source):
+        return delta_dataset(source, allow_partitioned=True).to_table()
     return pq.read_table(source)
 
 
@@ -93,9 +94,9 @@ def main() -> None:
         if args.output.exists():
             raise FileExistsError
         gold = build_gold(
-            _read_input(args.silver),
-            _read_input(args.sentiments),
-            _read_input(args.review_topics),
+            read_local_table(args.silver),
+            read_local_table(args.sentiments),
+            read_local_table(args.review_topics),
         )
         write_local_parquet(gold, args.output)
     except FileExistsError:
