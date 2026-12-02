@@ -2,6 +2,7 @@ import json
 import subprocess
 import sys
 from contextlib import nullcontext
+from datetime import date
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -74,6 +75,29 @@ def test_pipeline_stops_on_mismatched_review_ids(tmp_path, trial):
     assert not output.exists()
 
 
+def test_pipeline_rejects_an_incomplete_catalog_before_export(tmp_path, trial):
+    catalog = tmp_path / "topic_catalog.parquet"
+    pq.write_table(
+        pa.table({"topic_id": [0], "label": ["Neteja"], "keywords": [["clean"]]}),
+        catalog,
+    )
+    output = tmp_path / "gold.parquet"
+    command = [
+        sys.executable,
+        *trial,
+        "--topic-catalog",
+        str(catalog),
+        "--gold-output",
+        str(output),
+    ]
+
+    result = subprocess.run(command, capture_output=True, text=True)
+
+    assert result.returncode == 1
+    assert "Falten temes" in result.stderr
+    assert not output.exists()
+
+
 def test_pipeline_loads_only_with_catalog_and_model_metadata(
     tmp_path, trial, monkeypatch, capsys
 ):
@@ -105,18 +129,24 @@ def test_pipeline_loads_only_with_catalog_and_model_metadata(
         }
     )
     pq.write_table(topics, topic_catalog)
+    catalog_args = [*args, "--topic-catalog", str(topic_catalog)]
+    monkeypatch.setattr(sys, "argv", catalog_args)
+    pipeline.main()
+    assert json.loads(capsys.readouterr().out)["topics"] == 2
+    connect.assert_not_called()
+
     monkeypatch.setattr(
         sys,
         "argv",
         [
-            *args,
+            *catalog_args,
             "--load",
-            "--topic-catalog",
-            str(topic_catalog),
             "--sentiment-model",
             "sentiment-model",
             "--embedding-model",
             "embedding-model",
+            "--capture-date",
+            "2025-01-02",
         ],
     )
 
@@ -131,4 +161,5 @@ def test_pipeline_loads_only_with_catalog_and_model_metadata(
     assert load_run.call_args.kwargs == {
         "sentiment_model": "sentiment-model",
         "embedding_model": "embedding-model",
+        "capture_dates": {"inside_airbnb_bcn": date(2025, 1, 2)},
     }

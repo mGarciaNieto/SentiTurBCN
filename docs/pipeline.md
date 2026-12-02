@@ -16,6 +16,8 @@ python -m sentiturbcn.pipeline \
 `--gold-output` és opcional i el destí ha de ser nou. La sortida JSON mostra les
 files de Silver i Gold, les files d'indicadors i el total de ressenyes
 comptades. Amb la mostra Silver v1, s'esperen 1.000 ressenyes comptades.
+Amb `--topic-catalog` també es valida el catàleg de T14 amb els mateixos
+requisits que aplica la càrrega i se'n mostra el nombre de files.
 
 ## Càrrega a PostgreSQL
 
@@ -27,8 +29,9 @@ Afegiu `--load` i els arguments `--topic-catalog`, `--sentiment-model` i
 `--embedding-model`. El catàleg és una entrada Parquet o Delta amb una fila
 per `topic_id` i els camps `label` i `keywords`. Ha d'incloure tots els temes
 referenciats, també el `-1` si hi ha ressenyes sense tema. Indiqueu els models
-que han generat les prediccions i els embeddings. La càrrega crea un
-`run_id` i el retorna al resum JSON.
+que han generat les prediccions i els embeddings. Podeu indicar la data de
+la captura amb `--capture-date AAAA-MM-DD`. La càrrega crea un `run_id` i
+el retorna al resum JSON.
 
 Si s'ha desat Gold i després ha fallat la càrrega, podeu tornar a provar la
 càrrega ometent `--gold-output`. Els recomptes es desen en una sola
