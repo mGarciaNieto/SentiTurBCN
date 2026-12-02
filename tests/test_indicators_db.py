@@ -1,11 +1,23 @@
+import json
+import sys
+import types
 from contextlib import contextmanager
 from datetime import date
 
 import pyarrow as pa
+import pyarrow.compute as pc
+import pyarrow.parquet as pq
 import pytest
 
+from sentiturbcn import indicators_db
+from sentiturbcn.embeddings import MODEL_NAME as EMBEDDING_MODEL
 from sentiturbcn.indicators import REVIEW_COUNTS_SCHEMA
-from sentiturbcn.indicators_db import connection_settings, load_run, prepare_run
+from sentiturbcn.indicators_db import (
+    aggregate_files,
+    connection_settings,
+    load_run,
+    prepare_run,
+)
 
 SOURCE = "inside_airbnb_bcn"
 ENV = {
@@ -188,3 +200,83 @@ def test_load_inserts_every_table_in_one_transaction_with_the_new_run_id():
         assert all(row[0] == 7 for row in rows)
     review_counts_call = connection.calls[3]
     assert review_counts_call[1].count("%s") == len(review_counts_call[2][0])
+
+
+def write_inputs(tmp_path, *, drop_label=False):
+    """Silver, gold i temes artificials en Parquet i Delta, com al pipeline."""
+    from deltalake import write_deltalake
+
+    from sentiturbcn.synthetic_indicators import synthetic_reviews, synthetic_topics
+
+    silver, gold = synthetic_reviews(200)
+    labelled = synthetic_topics()
+    if drop_label:
+        labelled = labelled.filter(pc.not_equal(labelled["topic_id"], 3))
+    pq.write_table(silver, tmp_path / "silver.parquet")
+    pq.write_table(gold, tmp_path / "gold.parquet")
+    write_deltalake(str(tmp_path / "topic_labels"), labelled)
+    return [
+        "--silver",
+        tmp_path / "silver.parquet",
+        "--gold",
+        tmp_path / "gold.parquet",
+        "--topics",
+        tmp_path / "topic_labels",
+        "--data-source",
+        SOURCE,
+        "--capture-date",
+        "2026-09-17",
+    ]
+
+
+def run_cli(monkeypatch, *args):
+    monkeypatch.setattr(sys, "argv", ["indicators_db", *map(str, args)])
+    indicators_db.main()
+
+
+def test_files_are_aggregated_from_parquet_and_delta(tmp_path):
+    write_inputs(tmp_path)
+    review_counts, labelled = aggregate_files(
+        tmp_path / "silver.parquet",
+        tmp_path / "gold.parquet",
+        tmp_path / "topic_labels",
+        data_source=SOURCE,
+    )
+    assert review_counts.schema == REVIEW_COUNTS_SCHEMA
+    assert sum(review_counts["review_count"].to_pylist()) == 200
+    assert labelled.column_names == ["topic_id", "label", "keywords"]
+
+
+def test_dry_run_reports_without_connecting(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(indicators_db, "connect", pytest.fail)
+    run_cli(monkeypatch, *write_inputs(tmp_path), "--dry-run")
+    report = json.loads(capsys.readouterr().out)
+    assert report["reviews"] == 200
+    assert report["topics"] == 8
+    assert "run_id" not in report
+
+
+def test_cli_loads_one_run_with_capture_date_and_models(tmp_path, monkeypatch, capsys):
+    connection = FakeConnection()
+
+    @contextmanager
+    def fake_connect():
+        yield connection
+
+    monkeypatch.setitem(sys.modules, "psycopg", types.SimpleNamespace(Error=OSError))
+    monkeypatch.setattr(indicators_db, "connect", fake_connect)
+    run_cli(monkeypatch, *write_inputs(tmp_path), "--sentiment-model", "model-s")
+    assert json.loads(capsys.readouterr().out)["run_id"] == 7
+    pipeline_run, run_source = connection.calls[:2]
+    assert pipeline_run[2][1:] == ("model-s", EMBEDDING_MODEL)
+    assert run_source[2] == [(7, SOURCE, date(2026, 9, 17), 200)]
+
+
+def test_cli_stops_before_connecting_if_a_topic_has_no_label(
+    tmp_path, monkeypatch, capsys
+):
+    monkeypatch.setattr(indicators_db, "connect", pytest.fail)
+    with pytest.raises(SystemExit) as exit_info:
+        run_cli(monkeypatch, *write_inputs(tmp_path, drop_label=True), "--dry-run")
+    assert exit_info.value.code == 1
+    assert "[3]" in capsys.readouterr().err

@@ -19,7 +19,7 @@ BERTopic rep els vectors ja calculats i hi aplica UMAP, HDBSCAN i c-TF-IDF.
 - `topic_id = -1` indica una ressenya sense tema. La resta de temes es numeren
   des de 0, de més a menys ressenyes.
 - `keywords` conté els termes més representatius de cada tema. Són la base per
-  posar-hi nom a T14; la taula encara no té etiquetes.
+  posar-hi nom a T14 (vegeu [Etiquetatge dels temes](#etiquetatge-dels-temes--t14)).
 - Cap de les dues taules conté textos de ressenyes.
 - Si alguna de les sortides ja existeix, no se sobreescriu, i no s'escriu res
   fins que el resultat complet està calculat.
@@ -80,5 +80,60 @@ assignació. Els 10.000 embeddings previs han trigat 59 segons.
 Aquests textos són plantilles repetitives, de manera que el nombre de temes i
 la proporció sense tema no són representatius. Els valors de
 `--min-topic-size`, `--max-topics` i `--outlier-threshold` s'han de decidir
-amb la mostra silver real, que continua pendent, igual que l'etiquetatge dels
-temes (T14).
+amb la mostra silver real.
+
+## Etiquetatge dels temes — T14
+
+BERTopic només dona números i paraules clau. El mòdul
+[topic_labels.py](../src/sentiturbcn/topic_labels.py) permet posar a cada tema
+una etiqueta llegible (Neteja, Soroll, Ubicació...) en dos passos. Les
+etiquetes les decideix una persona; el codi no n'inventa cap.
+
+1. **Full d'etiquetatge.** Genera un CSV amb una fila per tema: `topic_id`,
+   `review_count`, `keywords`, una columna `label` buida i fins a tres
+   ressenyes d'exemple. Els exemples són els textos anonimitzats més propers
+   al centre del tema (similitud del cosinus amb la mitjana dels seus
+   embeddings), sense repeticions i retallats a 300 caràcters. La fila del
+   tema `-1` ja porta l'etiqueta «Sense tema».
+
+   ```bash
+   docker compose --profile nlp run --rm nlp python -m sentiturbcn.topic_labels sheet \
+     --topics data/gold/topics --review-topics data/gold/review_topics \
+     --reviews data/silver/sample.parquet --embeddings data/gold/embeddings \
+     --output data/gold/topic_labels.csv
+   ```
+
+   El full conté textos de ressenyes: es queda a `data/` i no es versiona ni
+   es comparteix (`*.csv` és a `.gitignore`).
+
+2. **Aplicació de les etiquetes.** Després d'omplir la columna `label` (amb
+   qualsevol editor o amb Excel; s'accepten comes i punts i coma), es desa la
+   taula Delta de temes etiquetats, que és la que carrega
+   [indicators_db.py](../src/sentiturbcn/indicators_db.py):
+
+   ```bash
+   docker compose --profile nlp run --rm nlp python -m sentiturbcn.topic_labels apply \
+     --topics data/gold/topics --labels data/gold/topic_labels.csv \
+     --output data/gold/topic_labels
+   ```
+
+La taula resultant té `topic_id`, `label`, `keywords` i `review_count`, sense
+textos. El procés s'atura si algun tema queda sense etiqueta, si una etiqueta
+fa referència a un tema que no existeix, si passa de 40 caràcters o si dos
+temes comparteixen etiqueta (en aquest cas, cal fusionar-los amb
+`--max-topics` o canviar-ne una). El resum compara el resultat amb el criteri
+d'acceptació d'almenys 6 temes etiquetats i menys del 30 % de ressenyes sense
+tema.
+
+Els identificadors dels temes canvien si es torna a executar T13 amb altres
+dades o opcions, de manera que cada execució necessita un full nou.
+
+### Validació de T14
+
+Les proves de [test_topic_labels.py](../tests/test_topic_labels.py) utilitzen
+vectors i textos artificials. He fet una prova completa amb 3.000 ressenyes
+artificials: embeddings, BERTopic (`--max-topics 10 --outlier-threshold 0.3`,
+9 temes), full d'etiquetatge desat amb punt i coma, aplicació de les
+etiquetes, càrrega a PostgreSQL 16 i quadre de comandament, que mostra les
+etiquetes sense errors. L'etiquetatge real queda pendent de la mostra silver
+real i de les opcions de BERTopic que s'hi ajustin.
