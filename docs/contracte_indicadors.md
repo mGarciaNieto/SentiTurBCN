@@ -130,6 +130,11 @@ mateixos identificadors únics que Silver, encara que arribin en ordres diferent
 Conservo l'ordre de Silver al Parquet Gold i els valors `-1` assignats a les
 ressenyes sense tema. El fitxer Gold conté els tres camps que consumeix l'agregació.
 
+En la prova amb Silver v1, les dues sortides reals han coincidit exactament
+amb els 1.000 identificadors únics de Silver. T16 ha retornat 1.000 files
+Gold i el recompte d'indicadors posterior també ha conservat les 1.000
+ressenyes.
+
 ## Agregació
 
 El mòdul [indicators.py](../src/sentiturbcn/indicators.py) genera les files de
