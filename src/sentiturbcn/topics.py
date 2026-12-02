@@ -11,9 +11,10 @@ from typing import Protocol
 import numpy as np
 import pyarrow as pa
 import pyarrow.parquet as pq
-from deltalake import DeltaTable, write_deltalake
+from deltalake import write_deltalake
 from deltalake.exceptions import DeltaError
 
+from sentiturbcn.delta_io import delta_dataset, is_delta
 from sentiturbcn.embeddings import DEFAULT_TEXT_COLUMN, EMBEDDING_DIMENSION
 
 OUTLIER_TOPIC = -1
@@ -139,7 +140,7 @@ def _review_ids(table: pa.Table) -> list[str]:
     return identifiers
 
 
-def _vectors(table: pa.Table) -> np.ndarray:
+def embedding_matrix(table: pa.Table) -> np.ndarray:
     if table.schema.names.count("embedding") != 1:
         raise ValueError("The embedding column is required exactly once.")
     column = table["embedding"].combine_chunks()
@@ -178,7 +179,7 @@ def assign_topics(
     }
     if position.keys() != set(review_ids):
         raise ValueError("Reviews and embeddings must have the same review_id values.")
-    vectors = _vectors(embeddings)
+    vectors = embedding_matrix(embeddings)
     # Sorted input: the result does not depend on the order of the tables.
     order = sorted(range(len(review_ids)), key=review_ids.__getitem__)
     review_ids = [review_ids[index] for index in order]
@@ -243,10 +244,10 @@ def summarize(topics: pa.Table) -> dict:
     }
 
 
-def _read(source: Path, columns: list[str]) -> pa.Table:
+def read_columns(source: Path, columns: list[str]) -> pa.Table:
     """Read some columns of a Delta table or a Parquet file."""
-    if (source / "_delta_log").is_dir():
-        dataset = DeltaTable(str(source)).to_pyarrow_dataset()
+    if is_delta(source):
+        dataset = delta_dataset(source)
         schema = dataset.schema
     else:
         dataset = pq.ParquetDataset(source)
@@ -275,8 +276,8 @@ def assign_topics_delta(
         if output.exists() and (not output.is_dir() or any(output.iterdir())):
             raise FileExistsError(f"The output {output} already exists.")
     review_topics, topics = assign_topics(
-        _read(reviews, ["review_id", text_column]),
-        _read(embeddings, ["review_id", "embedding"]),
+        read_columns(reviews, ["review_id", text_column]),
+        read_columns(embeddings, ["review_id", "embedding"]),
         model=model,
         text_column=text_column,
     )

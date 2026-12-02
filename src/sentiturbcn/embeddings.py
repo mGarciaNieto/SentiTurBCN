@@ -11,8 +11,10 @@ from typing import Protocol
 import numpy as np
 import pyarrow as pa
 import pyarrow.parquet as pq
-from deltalake import DeltaTable, write_deltalake
+from deltalake import write_deltalake
 from deltalake.exceptions import DeltaError
+
+from sentiturbcn.delta_io import delta_dataset, is_delta
 
 MODEL_NAME = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
 EMBEDDING_DIMENSION = 384
@@ -107,8 +109,8 @@ def embed_reviews(
 def _source_batches(source: Path, text_column: str, chunk_size: int):
     """Read review_id and text from a Delta table or a Parquet file."""
     columns = ["review_id", text_column]
-    if (source / "_delta_log").is_dir():
-        dataset = DeltaTable(str(source)).to_pyarrow_dataset()
+    if is_delta(source):
+        dataset = delta_dataset(source)
         _validate_schema(dataset.schema, text_column)
         yield from dataset.to_batches(columns=columns, batch_size=chunk_size)
         return
