@@ -107,7 +107,11 @@ def write_local_sample(
     table: pa.Table, path: Path, *, expected_rows: int | None = None
 ) -> None:
     """Desa un Parquet local validat i conserva qualsevol fitxer de destí existent."""
-    table = validate_silver(table, expected_rows=expected_rows)
+    write_local_parquet(validate_silver(table, expected_rows=expected_rows), path)
+
+
+def write_local_parquet(table: pa.Table, path: Path) -> None:
+    """Publica un Parquet local complet sense substituir el fitxer de destí."""
     if path.exists():
         raise FileExistsError("El fitxer de destí ja existeix.")
     path.parent.mkdir(parents=True, exist_ok=True)
