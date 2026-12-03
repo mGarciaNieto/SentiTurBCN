@@ -10,7 +10,7 @@
 | Recuperació d'un canvi de GitHub amb Pull | He fet Pull de `main` abans d'executar la prova |
 | Escriptura i lectura Delta amb dades artificials | He superat la prova: tres registres, format Delta i cinc comprovacions a `true` |
 | Lectura posterior de la mateixa taula | He llegit la taula des d'un altre notebook amb Serverless i he obtingut `3` |
-| Accés d'Arnau i Kevin amb comptes propis | Pendent |
+| Accés d'Arnau i Kevin amb comptes propis | Confirmat per a l'[exportació Parquet de Silver v1](emmagatzematge.md#accés-al-parquet-de-silver-v1) |
 
 ## Incidència de la primera execució
 
@@ -57,4 +57,3 @@ Aquest és el resum JSON de l'execució:
 ## Pendent
 
 - Tinc pendent registrar el temps real dedicat.
-- Tinc pendent comprovar l'accés d'Arnau i Kevin a Databricks i a les dades compartides.

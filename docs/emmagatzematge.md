@@ -100,5 +100,22 @@ taules i del Parquet exportat coincideix amb el de la mostra revisada.
 | Parquet exportat | `/Volumes/workspace/default/sentiturbcn_t7_real/export_v1` |
 
 El resum ha retornat `status: passed`, amb 1.000 files, 1.000 identificadors
-de ressenya únics i 1.000 files etiquetades en anglès. Queda pendent comprovar
-que l'Arnau i en Kevin hi poden accedir amb els seus comptes.
+de ressenya únics i 1.000 files etiquetades en anglès.
+
+## Accés al Parquet de Silver v1
+
+El 3 de desembre de 2026, l'Arnau i en Kevin han confirmat que poden accedir
+al Parquet exportat amb els seus comptes de Databricks.
+
+Per obrir l'exportació, ves a **Catalog → workspace → default → Volumes →
+sentiturbcn_t7_real → export_v1**. Des de **SQL Editor**, pots comprovar el
+recompte de l'exportació amb aquesta consulta. El resultat esperat és de
+1.000 files.
+
+```sql
+SELECT COUNT(*) AS total_files
+FROM read_files(
+  '/Volumes/workspace/default/sentiturbcn_t7_real/export_v1',
+  format => 'parquet'
+);
+```

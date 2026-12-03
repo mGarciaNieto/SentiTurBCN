@@ -170,8 +170,9 @@ artificial i de la mostra real.
 ### Entorn de Databricks
 
 Utilitzo Databricks Free Edition amb una Git folder vinculada al repositori.
-He comprovat la recuperació de canvis de `main` amb Pull. Tinc pendent comprovar
-l'accés d'Arnau i Kevin amb els seus comptes. El notebook
+He comprovat la recuperació de canvis de `main` amb Pull. L'Arnau i en Kevin han
+confirmat que poden accedir al [Parquet de Silver v1](docs/emmagatzematge.md#accés-al-parquet-de-silver-v1)
+amb els seus comptes. El notebook
 [00_prova_delta.py](notebooks/00_prova_delta.py) prepara la prova amb tres
 registres artificials i genera un resum de versions, recomptes i resultats.
 
@@ -235,10 +236,14 @@ silver revisada en un Parquet separat, fora de Git, i l'he carregat a Databricks
   i s'han revisat manualment 100 textos.
 - [x] La mostra real revisada s'ha carregat a Databricks i compleix el contracte
   `silver`.
-- [ ] La ubicació i la versió de la mostra estan documentades, i l'Arnau i en Kevin
+- [x] La ubicació i la versió de la mostra estan documentades, i l'Arnau i en Kevin
   poden llegir el Parquet seguint les instruccions del repositori.
-- [ ] Queden registrades les hores reals, les incidències i una evidència del
+- [x] Queden registrades les hores reals, les incidències i una evidència del
   primer funcionament.
+
+  La incidència i l'evidència consten al
+  [registre de la primera prova Delta](docs/databricks.md#incidència-de-la-primera-execució).
+  Les hores dedicades es registren a l'apartat D de la TEA3.
 
 ## Llicència
 

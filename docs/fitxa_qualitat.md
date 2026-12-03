@@ -140,7 +140,6 @@ files avaluades del [mostreig](mostreig.md).
   valors absents a `district`, `neighbourhood` ni `room_type`.
 - He comprovat que T09 pot llegir la mostra local.
 - Mostra `v1`, amb el volum, les taules i el Parquet exportat verificats a T7.
-- Evidència que l'Arnau i en Kevin poden llegir el Parquet: pendent.
-
-La mostra és a Databricks. Queda pendent comprovar la lectura amb els comptes
-de l'Arnau i en Kevin.
+- L'Arnau i en Kevin han confirmat que poden accedir al
+  [Parquet exportat a Databricks](emmagatzematge.md#accés-al-parquet-de-silver-v1)
+  amb els seus comptes.
